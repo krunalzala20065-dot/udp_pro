@@ -1,0 +1,396 @@
+================================================================================
+                  BIZPILOT - COMPLETE FEATURES LIST
+         (ENGLISH & GUJARATI | USER SIDE & ADMIN SIDE)
+================================================================================
+
+================================================================================
+PART 1: ENGLISH VERSION
+================================================================================
+
+--------------------------------------------------------------------------------
+A. USER SIDE FEATURES (1. Public Customer Portal + 2. Logged-in User / Staff)
+--------------------------------------------------------------------------------
+
+1. PUBLIC CUSTOMER / USER SELF-SERVICE PORTAL (/portal - No Login Required)
+   - Storefront & Product Catalog: Browse all active, in-stock products and
+     services with SKU, category, available stock quantity, and unit price.
+   - Live Announcements & Promo Offers Bar: View live Admin announcements and
+     click active Promo Codes directly on the storefront.
+   - Search & Category Filter: Search items by name, SKU, or category and filter
+     by product category.
+   - Self-Service Order Placement with Promo Coupons: Fill in customer details
+     (name, company, email, phone, address, city, notes), apply a Promo/Coupon
+     Code (with instant live discount calculation), and select quantities to
+     place an order.
+     - Automatically checks stock availability and coupon validity.
+     - Calculates subtotal, promo discount, tax (based on configured tax rate),
+       and total.
+     - Automatically creates/updates the customer record, creates a Sales Order,
+       deducts inventory stock, records Stock Movement, and generates an Invoice.
+   - Track Order & Invoice Lookup (/portal/lookup): Check invoice status,
+     itemized details, total amount, paid amount, and balance due using Invoice
+     Number and registered customer Email.
+   - My Orders & Support History (/portal/history): Enter customer Email to
+     view ALL past orders, invoices, total billed amount, PDF downloads, and
+     submitted Support Tickets with live Admin Replies.
+   - Support Ticket Submission (/portal/support): Submit support, billing,
+     order, product, or refund tickets directly from the portal with priority
+     and category selection.
+   - Direct PDF Invoice Download: Download a PDF copy of the invoice directly
+     from the portal after email verification.
+
+2. SEPARATE USER AUTH & DEDICATED USER PANEL (/user/login, /user/register, /user/*)
+   - Dedicated User / Customer Login & Registration (/user/login, /user/register):
+     - Separate split-screen User Portal login & registration with avatar picker
+       during sign-up (completely separate from Admin & Team login at /login).
+   - Dedicated User Panel (/user/dashboard, /user/shop, /user/orders, /user/tickets):
+     - Distinct light/teal User Panel layout with welcome hero, personal KPIs
+       (Orders, Total Spent, Balance Due, Open Tickets), live announcements,
+       promo coupons, in-panel shopping catalog, order/PDF history, and support.
+   - User Avatar, Email & Password Control (/user/profile):
+     - Upload custom avatar image (JPG/PNG/WEBP) or pick preset avatars & colors.
+     - Change login Email Address and Password securely (syncs linked customer
+       & ticket records automatically).
+
+3. TEAM / ADMIN AUTH & SELF-SERVICE (/login, /register, /profile)
+   - Admin & Team Login / Registration:
+     - Split-screen Admin/Team login (/login, /admin/login) and registration;
+       inactive accounts are blocked.
+   - My Profile, Avatar, Email & Password (/profile):
+     - Upload custom avatar image or choose preset avatar & theme color.
+     - Change own login Email Address (/profile/email) and Password
+       (/profile/password) with current password verification.
+     - View personal sales/invoice/customer stats, recent sales, activity log,
+       and Export My Activity (CSV).
+   - My Tasks & Follow-Ups (/tasks):
+     - Create personal follow-up tasks linked to customers, set priority
+       (Low, Medium, High) and due dates, and update status (Pending,
+       In Progress, Completed).
+
+4. TEAM USER / STAFF WORKSPACE FEATURES (Role: Staff / Manager / Admin)
+   - Operations Dashboard (/dashboard):
+     - Live KPI cards: Total & Monthly Revenue, Expenses, Cash Collected,
+       Receivables, Customer & VIP counts, Active Products, Active Automations.
+     - 6-Month Revenue vs. Expenses chart and Invoice Status donut chart.
+     - Quick alerts for Low Stock products, Overdue Invoices, and Recent Sales.
+   - Global Smart Search (Ctrl+K):
+     - Instant search from the top bar across Customers, Products, Sales, and
+       Invoices.
+   - Operational Alerts Popover:
+     - Top-bar alert bell/badge showing Overdue Invoices and Low Stock Products.
+   - Customers CRM (/customers):
+     - Search, sort, and filter customers by segment (Regular, VIP, Enterprise,
+       Lead) and status (Active, Inactive).
+     - Add, edit, and delete customers with credit limit and notes.
+     - 360-degree Customer View: lifetime spend, outstanding balance, sales,
+       invoices, and payment history.
+   - Inventory & Stock Management (/products):
+     - Search, sort, and filter products by category, status, or low stock.
+     - View inventory stats (Total SKUs, Low Stock, Out of Stock, Inventory Value).
+     - Add/edit/delete products and adjust stock (Stock In, Stock Out,
+       Adjustment) with full Stock Movement history.
+   - Sales Orders (/sales):
+     - Search, sort, and filter sales by status and date range.
+     - Create multi-item sales orders with live stock checks, tax, discounts,
+       automatic stock deduction, and optional instant invoice generation.
+     - Update sale status (cancelling an order restores product stock) and
+       generate invoices from existing sales.
+   - Quotations & Price Estimates (/quotations):
+     - Create itemized customer quotations with quote date, validity date,
+       discounts, tax, and terms.
+     - Print quotations and track status (Draft, Sent, Accepted, Declined,
+       Converted).
+     - 1-Click Convert Quotation to Sales Order & Invoice (automatically
+       validates/deducts stock and generates the invoice).
+   - Smart Billing & PDF Invoices (/invoices):
+     - Search, sort, and filter invoices by status (Unpaid, Partial, Paid,
+       Overdue, Cancelled).
+     - Create standalone itemized invoices with tax and discounts.
+     - Print-friendly invoice view and downloadable PDF Invoice generation.
+     - Update invoice status manually if needed.
+   - Finance & Payments (/finance):
+     - View Revenue, Cash Collected, Operating Expenses, Receivables, and
+       Expense Breakdown by category.
+     - Record customer payments (Cash, Bank Transfer, UPI, Card, etc.) linked to
+       invoices (automatically updates paid amount & invoice status).
+     - Record operating expenses with category, vendor, and payment method.
+   - AI Assistant (/ai-assistant):
+     - Natural-language chat connected to the live database with saved
+       conversation history.
+     - Ask questions: low stock items, overdue/unpaid invoices, profit/revenue/
+       expenses, top/VIP/dormant customers, sales summary, and global search.
+     - Execute actions via chat: create customer, record expense, restock
+       product, and run automation rules.
+   - Specialized AI Agents (/ai-agents):
+     - Dedicated Sales AI Agent (monthly sales, pending orders, top products),
+       Finance AI Agent (net profit, collection rate, overdue exposure), and
+       CRM AI Agent (total accounts, VIP tier, top LTV customers).
+   - Reports & Analytics (/reports):
+     - Custom date-range analytics: Revenue, Orders, Expenses, Payments
+       Collected, Net Profit, Profit Margin %, Top Products, Top Customers,
+       Monthly Trend chart, Expense by Category, Inventory Valuation, and
+       Overdue Receivables.
+     - Export Financial Summary to CSV.
+   - Excel / CSV Import & Export (/data-transfer):
+     - Export Customers, Products, Sales, Invoices, and Expenses in CSV or XLSX
+       (Excel) format.
+     - Download CSV templates and bulk-import Customers and Products.
+   - Automation Execution (/automations):
+     - View automation rules and execution logs, and run single or all active
+       automation rules.
+
+--------------------------------------------------------------------------------
+B. ADMIN SIDE FEATURES (Admin & Manager Role Privileges)
+--------------------------------------------------------------------------------
+
+1. ADMIN MANAGEMENT & ROLE GOVERNANCE (/admin - Admin Role Only)
+   - Platform Health & System KPIs:
+     - Monitor total & active team users, total customers, products, sales,
+       invoices, PHP version, Laravel version, and active database driver.
+   - Team User Management (Create, Update, Delete):
+     - Search, sort, and filter team members by role (Admin, Manager, Staff).
+     - Create new team accounts with assigned role, active/inactive status,
+       job title, phone, and initial password.
+     - Update any user's role (Admin / Manager / Staff), status (Active /
+       Inactive), job title, or reset password (includes safety check preventing
+       self-demotion or self-deactivation).
+     - Delete team user accounts (includes safety check preventing self-deletion).
+   - System Security & Activity Audit Log:
+     - Track user actions across all modules (auth, customers, inventory, sales,
+       quotations, tasks, invoices, finance, automation, portal, support, admin)
+       with module filter and timestamps.
+     - Export Security & Activity Audit Logs to CSV (/admin/audit-logs/export).
+   - System Cache Maintenance (/admin/clear-cache):
+     - One-click clear of application, route, and compiled Blade view caches.
+
+2. CUSTOMER SUPPORT & TICKET DESK (/admin/tickets - Admin & Manager)
+   - View, search, and filter all customer support tickets by status (Open,
+     In Progress, Resolved, Closed) and priority (Low, Medium, High, Urgent).
+   - Write official Admin Replies (visible to customers in Portal History) and
+     update ticket status and priority.
+
+3. PROMO CODES & DISCOUNT COUPONS (/admin/coupons - Admin & Manager)
+   - Create percentage (%) or fixed-amount promo coupons with minimum order
+     amount, maximum usage limits, and expiry dates.
+   - Pause/Activate or delete coupons and monitor live usage counts.
+
+4. ANNOUNCEMENTS & BROADCAST BANNERS (/admin/announcements - Admin & Manager)
+   - Publish live notice/offer banners targeted to the User Storefront Portal,
+     Internal Team Workspace, or Both (Info, Success, Warning styles).
+   - Show/Hide or delete announcements anytime.
+
+5. TEAM TASK ASSIGNMENT & MONITORING (/tasks - Admin & Manager)
+   - Assign follow-up tasks to any active team member, filter by assignee,
+     priority, or status, and track overdue/completed tasks.
+
+6. BUSINESS PROFILE & BRANDING SETTINGS (/business-profile - Admin & Manager)
+   - Manage company identity: Business Name, Tagline, Industry, Email, Phone,
+     Website, Address, City, Country, and Tax/GST ID.
+   - Configure financial defaults: Currency, Currency Symbol (e.g., INR / ₹),
+     Default Tax Rate %, Invoice Prefix (e.g., INV-), Fiscal Year Start, and
+     Invoice Footer Notes (used across invoices, PDFs, and the User Portal).
+
+7. AUTOMATION RULE MANAGEMENT (/automations - Admin & Manager)
+   - Create custom automation rules:
+     - Low Stock Inventory Watchdog
+     - Overdue Invoice Escalator (auto-marks past-due invoices as Overdue)
+     - Auto-VIP Loyalty Upgrade (auto-upgrades customers above spend threshold)
+     - Dormant Account Detector (flags customers inactive for X days)
+     - Daily Digest report rule
+   - Enable / Pause (toggle) automation rules and delete rules.
+
+8. EXPENSE DELETION CONTROL (/finance - Admin & Manager)
+   - Delete recorded expense entries with automatic audit logging.
+
+9. FULL ROLE-BASED ACCESS CONTROL (RBAC)
+   - Strict route-level role middleware separating Public Portal, Staff,
+     Manager, and Admin permissions across the application.
+
+
+================================================================================
+PART 2: GUJARATI VERSION (ગુજરાતી આવૃત્તિ)
+================================================================================
+
+--------------------------------------------------------------------------------
+A. યુઝર સાઈડ ફીચર્સ (૧. પબ્લિક કસ્ટમર પોર્ટલ + ૨. લોગિન કરેલા યુઝર / સ્ટાફ)
+--------------------------------------------------------------------------------
+
+૧. પબ્લિક કસ્ટમર / યુઝર સેલ્ફ-સર્વિસ પોર્ટલ (/portal - લોગિન વગર)
+   - સ્ટોરફ્રન્ટ અને પ્રોડક્ટ કેટલોગ: સ્ટોકમાં ઉપલબ્ધ બધી એક્ટિવ પ્રોડક્ટ્સ અને
+     સર્વિસીસ SKU, કેટેગરી, સ્ટોક અને કિંમત સાથે જોઈ શકાય છે.
+   - લાઈવ એનાઉન્સમેન્ટ અને પ્રોમો ઓફર્સ: એડમિન દ્વારા મુકેલી જાહેરાતો અને
+     સક્રિય પ્રોમો કોડ્સ સ્ટોરફ્રન્ટ પર જોઈ અને એક ક્લિકમાં વાપરી શકાય છે.
+   - સર્ચ અને કેટેગરી ફિલ્ટર: નામ, SKU અથવા કેટેગરી દ્વારા પ્રોડક્ટ શોધી અને
+     ફિલ્ટર કરી શકાય છે.
+   - પ્રોમો કૂપન સાથે સેલ્ફ-સર્વિસ ઓર્ડર પ્લેસમેન્ટ: ગ્રાહક પોતાની વિગતો
+     (નામ, કંપની, ઈમેલ, ફોન, સરનામું, શહેર, નોટ્સ), પ્રોમો કૂપન કોડ (લાઈવ
+     ડિસ્કાઉન્ટ ગણતરી સાથે) અને પ્રોડક્ટની સંખ્યા (Quantity) પસંદ કરીને સીધો
+     ઓર્ડર આપી શકે છે.
+     - સ્ટોક અને કૂપનની માન્યતા ઓટોમેટિક ચેક થાય છે.
+     - સબટોટલ, કૂપન ડિસ્કાઉન્ટ, ટેક્સ (GST/Tax Rate મુજબ) અને કુલ રકમ આપમેળે
+       ગણાય છે.
+     - ઓર્ડર સબમિટ થતા જ ગ્રાહકનો રેકોર્ડ, સેલ્સ ઓર્ડર, સ્ટોક ઘટાડો અને
+       ઈન્વોઈસ (બિલ) આપમેળે બની જાય છે.
+   - ઓર્ડર ટ્રેકિંગ અને ઈન્વોઈસ લુકઅપ (/portal/lookup): ઈન્વોઈસ નંબર અને રજિસ્ટર્ડ
+     ઈમેલ નાખીને બિલનું સ્ટેટસ, કુલ રકમ, ચૂકવેલ રકમ અને બાકી રકમ જોઈ શકાય છે.
+   - માય ઓર્ડર્સ અને સપોર્ટ હિસ્ટ્રી (/portal/history): ઈમેલ નાખીને ગ્રાહક
+     પોતાના બધા જ જૂના ઓર્ડર્સ, બિલ્સ, PDF અને સપોર્ટ ટિકિટ્સ તથા એડમિનના
+     જવાબો (Replies) જોઈ શકે છે.
+   - સપોર્ટ ટિકિટ સબમિટ (/portal/support): ગ્રાહક ઓર્ડર, બિલિંગ, પ્રોડક્ટ કે
+     રીફંડ માટે પોર્ટલ પરથી સીધી સપોર્ટ ટિકિટ બનાવી શકે છે.
+   - PDF ઈન્વોઈસ ડાઉનલોડ: ઈમેલ વેરિફિકેશન બાદ ગ્રાહક સીધું PDF બિલ ડાઉનલોડ
+     કરી શકે છે.
+
+૨. અલગ યુઝર લોગિન અને ડેડિકેટેડ યુઝર પેનલ (/user/login, /user/register, /user/*)
+   - અલગ યુઝર / કસ્ટમર લોગિન અને રજિસ્ટ્રેશન:
+     - Admin/Team લોગિન (/login) થી સંપૂર્ણ અલગ યુઝર લોગિન અને રજિસ્ટ્રેશન,
+       જ્યાં સાઈન-અપ સમયે જ પોતાનો અવતાર (Avatar) પસંદ કરી શકાય છે.
+   - અલગ યુઝર પેનલ (/user/dashboard, /user/shop, /user/orders, /user/tickets):
+     - સંપૂર્ણ નવી ડિઝાઈન સાથે યુઝર ડેશબોર્ડ, શોપ કેટલોગ, માય ઓર્ડર્સ અને
+       PDF બિલ ડાઉનલોડ તથા સપોર્ટ ટિકિટ મેનેજમેન્ટ.
+   - યુઝર અવતાર, ઈમેલ અને પાસવર્ડ બદલવાની સુવિધા (/user/profile):
+     - કસ્ટમ ફોટો અવતાર (JPG/PNG/WEBP) અપલોડ કરો અથવા પ્રીસેટ અવતાર પસંદ કરો.
+     - પોતાનું ઈમેલ એડ્રેસ અને પાસવર્ડ સુરક્ષિત રીતે બદલી શકાય છે.
+
+૩. એડમિન / ટીમ ઓથેન્ટિકેશન અને પ્રોફાઈલ (/login, /register, /profile)
+   - એડમિન / ટીમ લોગિન અને રજિસ્ટ્રેશન:
+     - અલગ સ્પ્લિટ-સ્ક્રીન Admin/Team લોગિન (/login, /admin/login); નિષ્ક્રિય
+       એકાઉન્ટ્સને લોગિન કરતા રોકવામાં આવે છે.
+   - માય પ્રોફાઈલ, અવતાર, ઈમેલ અને પાસવર્ડ (/profile):
+     - એડમિન અને ટીમ યુઝર્સ પણ પોતાનો ફોટો/પ્રીસેટ અવતાર, ઈમેલ એડ્રેસ અને
+       પાસવર્ડ બદલી શકે છે.
+     - પોતાનું પર્ફોર્મન્સ, તાજેતરના સેલ્સ, એક્ટિવિટી લોગ અને CSV એક્સપોર્ટ.
+   - માય ટાસ્ક્સ અને ફોલો-અપ્સ (/tasks):
+     - ગ્રાહકો સાથે જોડાયેલા પોતાના ફોલો-અપ ટાસ્ક્સ બનાવવા, પ્રાથમિકતા
+       (Low/Medium/High) અને તારીખ સેટ કરવી તથા સ્ટેટસ અપડેટ કરવું.
+
+૪. ટીમ યુઝર / સ્ટાફ વર્કસ્પેસ ફીચર્સ (Staff / Manager / Admin)
+   - ઓપરેશન્સ ડેશબોર્ડ (/dashboard):
+     - લાઈવ KPI કાર્ડ્સ: કુલ અને માસિક આવક, ખર્ચ, જમા થયેલ રોકડ, બાકી લેણું
+       (Receivables), કુલ અને VIP ગ્રાહકો, એક્ટિવ પ્રોડક્ટ્સ અને એક્ટિવ ઓટોમેશન.
+     - ૬ મહિનાની આવક વિરુદ્ધ ખર્ચનો ચાર્ટ અને ઈન્વોઈસ સ્ટેટસ ડોનટ ચાર્ટ.
+     - ઓછો સ્ટોક, બાકી (Overdue) ઈન્વોઈસ અને તાજેતરના સેલ્સની યાદી.
+   - ગ્લોબલ સ્માર્ટ સર્ચ (Ctrl+K):
+     - ટોપ બારમાંથી ગ્રાહકો, પ્રોડક્ટ્સ, સેલ્સ ઓર્ડર અને ઈન્વોઈસ તરત જ શોધવાની
+       સુવિધા.
+   - ઓપરેશનલ એલર્ટ્સ:
+     - બાકી ઈન્વોઈસ અને ઓછા સ્ટોકની તાત્કાલિક નોટિફિકેશન.
+   - કસ્ટમર મેનેજમેન્ટ - CRM (/customers):
+     - ગ્રાહકોને શોધવા, સોર્ટ કરવા અને સેગમેન્ટ (Regular, VIP, Enterprise, Lead)
+       તથા સ્ટેટસ મુજબ ફિલ્ટર કરવા.
+     - નવા ગ્રાહક ઉમેરવા, એડિટ કરવા, ડિલીટ કરવા અને ક્રેડિટ લિમિટ સેટ કરવી.
+     - ગ્રાહકની સંપૂર્ણ વિગત: કુલ ખર્ચ, બાકી રકમ, ઓર્ડર્સ, બિલ્સ અને પેમેન્ટ હિસ્ટ્રી.
+   - ઈન્વેન્ટરી અને સ્ટોક મેનેજમેન્ટ (/products):
+     - પ્રોડક્ટ્સ શોધવી, કેટેગરી/સ્ટેટસ/લો-સ્ટોક મુજબ ફિલ્ટર અને સોર્ટ કરવી.
+     - કુલ SKU, લો-સ્ટોક, આઉટ-ઓફ-સ્ટોક અને કુલ ઈન્વેન્ટરી વેલ્યુ જોવી.
+     - પ્રોડક્ટ ઉમેરવી/એડિટ/ડિલીટ કરવી અને સ્ટોક એડજસ્ટ (In / Out / Adjustment)
+       કરવો, સાથે સંપૂર્ણ Stock Movement હિસ્ટ્રી.
+   - સેલ્સ ઓર્ડર મેનેજમેન્ટ (/sales):
+     - સેલ્સ ઓર્ડર શોધવા, સ્ટેટસ અને તારીખ મુજબ ફિલ્ટર કરવા.
+     - એકથી વધુ પ્રોડક્ટ્સ સાથે નવો સેલ્સ ઓર્ડર બનાવવો (લાઈવ સ્ટોક ચેક, ટેક્સ,
+       ડિસ્કાઉન્ટ, ઓટોમેટિક સ્ટોક ઘટાડો અને સીધું ઈન્વોઈસ બનાવવાનો વિકલ્પ).
+     - ઓર્ડર સ્ટેટસ અપડેટ કરવું (ઓર્ડર કેન્સલ કરવાથી સ્ટોક પાછો જમા થાય છે) અને
+       જૂના ઓર્ડરમાંથી ઈન્વોઈસ જનરેટ કરવું.
+   - ક્વોટેશન્સ અને એસ્ટિમેટ્સ (/quotations):
+     - ગ્રાહકો માટે કિંમતના અંદાજ (Quotations) વેલિડિટી તારીખ, ટેક્સ અને
+       ડિસ્કાઉન્ટ સાથે બનાવવા તથા પ્રિન્ટ કરવા.
+     - ૧-ક્લિકમાં મંજૂર થયેલા ક્વોટેશનને સીધું સેલ્સ ઓર્ડર અને ઈન્વોઈસમાં
+       કન્વર્ટ કરવું (સ્ટોક ઓટોમેટિક કપાય છે).
+   - સ્માર્ટ બિલિંગ અને PDF ઈન્વોઈસ (/invoices):
+     - ઈન્વોઈસ શોધવા અને સ્ટેટસ (Unpaid, Partial, Paid, Overdue, Cancelled)
+       મુજબ ફિલ્ટર કરવા.
+     - ટેક્સ અને ડિસ્કાઉન્ટ સાથે નવું ઈન્વોઈસ બનાવવું.
+     - પ્રિન્ટ વ્યૂ અને PDF ઈન્વોઈસ ડાઉનલોડ કરવાની સુવિધા.
+   - ફાઈનાન્સ અને પેમેન્ટ્સ (/finance):
+     - કુલ આવક, જમા થયેલ રકમ, ખર્ચ, બાકી લેણું અને કેટેગરી મુજબ ખર્ચનું વિશ્લેષણ.
+     - ગ્રાહકોના પેમેન્ટ (Cash, Bank Transfer, UPI, Card વગેરે) રેકોર્ડ કરવા
+       (જેનાથી ઈન્વોઈસનું સ્ટેટસ આપમેળે Partial અથવા Paid થઈ જાય છે).
+     - કંપનીના રોજિંદા ખર્ચ (Expenses) કેટેગરી અને વેન્ડરની વિગત સાથે નોંધવા.
+   - AI આસિસ્ટન્ટ (/ai-assistant):
+     - લાઈવ ડેટાબેઝ સાથે જોડાયેલ AI ચેટબોટ (જૂની ચેટ હિસ્ટ્રી સાથે).
+     - પ્રશ્નો પૂછી શકાય: લો-સ્ટોક, બાકી બિલ્સ, નફો/ખર્ચ, ટોપ/VIP ગ્રાહકો,
+       સેલ્સ સમરી અને સર્ચ.
+     - ચેટ દ્વારા કામ કરાવી શકાય: નવો ગ્રાહક ઉમેરવો, ખર્ચ નોંધવો, સ્ટોક ઉમેરવો
+       અને ઓટોમેશન રૂલ્સ ચલાવવા.
+   - સ્પેશિયલાઈઝ્ડ AI એજન્ટ્સ (/ai-agents):
+     - અલગ-અલગ ૩ AI એજન્ટ્સ: Sales AI Agent, Finance AI Agent અને CRM AI Agent
+       જે લાઈવ ડેટા પરથી બિઝનેસ ઈન્સાઈટ્સ આપે છે.
+   - રિપોર્ટ્સ અને એનાલિટિક્સ (/reports):
+     - તારીખ મુજબ રિપોર્ટ્સ: કુલ સેલ્સ, ઓર્ડર્સ, ખર્ચ, વસૂલાત, ચોખ્ખો નફો
+       (Net Profit), પ્રોફિટ માર્જિન %, ટોપ પ્રોડક્ટ્સ, ટોપ ગ્રાહકો, માસિક
+       ચાર્ટ, ઈન્વેન્ટરી વેલ્યુ અને બાકી લેણાં.
+     - ફાઈનાન્સિયલ સમરી CSV ફાઈલમાં એક્સપોર્ટ કરવાની સુવિધા.
+   - Excel / CSV ઈમ્પોર્ટ અને એક્સપોર્ટ (/data-transfer):
+     - Customers, Products, Sales, Invoices અને Expenses નો ડેટા CSV અથવા
+       XLSX (Excel) ફોર્મેટમાં એક્સપોર્ટ કરવો.
+     - CSV ટેમ્પલેટ ડાઉનલોડ કરીને Customers અને Products બલ્કમાં ઈમ્પોર્ટ કરવા.
+   - ઓટોમેશન ટાસ્ક્સ (/automations):
+     - ઓટોમેશન રૂલ્સ અને તેના લોગ્સ જોવા તથા એક અથવા બધા એક્ટિવ રૂલ્સ રન કરવા.
+
+--------------------------------------------------------------------------------
+B. એડમિન સાઈડ ફીચર્સ (Admin અને Manager રોલના ખાસ અધિકારો)
+--------------------------------------------------------------------------------
+
+૧. એડમિન મેનેજમેન્ટ અને રોલ ગવર્નન્સ (/admin - ફક્ત Admin માટે)
+   - સિસ્ટમ હેલ્થ અને પ્લેટફોર્મ KPIs:
+     - કુલ અને એક્ટિવ ટીમ યુઝર્સ, ગ્રાહકો, પ્રોડક્ટ્સ, સેલ્સ, ઈન્વોઈસની સંખ્યા
+       તેમજ PHP વર્ઝન, Laravel વર્ઝન અને ડેટાબેઝ ડ્રાઈવરની માહિતી.
+   - ટીમ યુઝર મેનેજમેન્ટ (ઉમેરવું, અપડેટ કરવું, ડિલીટ કરવું):
+     - યુઝર્સને નામ/ઈમેલથી શોધવા, સોર્ટ કરવા અને રોલ (Admin, Manager, Staff)
+       મુજબ ફિલ્ટર કરવા.
+     - નવા ટીમ મેમ્બરનું એકાઉન્ટ બનાવવું (નામ, ઈમેલ, રોલ, સ્ટેટસ, ફોન, જોબ
+       ટાઈટલ અને પાસવર્ડ).
+     - કોઈપણ યુઝરનો રોલ બદલવો (Admin / Manager / Staff), એકાઉન્ટ Active કે
+       Inactive કરવું, જોબ ટાઈટલ બદલવું અથવા પાસવર્ડ રીસેટ કરવો (પોતાના ચાલુ
+       એડમિન એકાઉન્ટને ડીમોટ કે બંધ થતું રોકવાની સુરક્ષા સાથે).
+     - યુઝર એકાઉન્ટ ડિલીટ કરવું (પોતાનું એકાઉન્ટ ડિલીટ ન થાય તેની સુરક્ષા સાથે).
+   - સિસ્ટમ સિક્યોરિટી અને એક્ટિવિટી ઓડિટ લોગ:
+     - દરેક મોડ્યુલમાં કયા યુઝરે કયું કામ ક્યારે કર્યું તેનો સંપૂર્ણ ઓડિટ લોગ
+       (મોડ્યુલ ફિલ્ટર સાથે).
+     - ઓડિટ લોગ CSV ફાઈલમાં એક્સપોર્ટ કરવાની સુવિધા (/admin/audit-logs/export).
+   - સિસ્ટમ કેશ (Cache) ક્લીયર સુવિધા (/admin/clear-cache):
+     - એક જ ક્લિકમાં સિસ્ટમના View, Route અને Application કેશ ક્લીયર કરવા.
+
+૨. કસ્ટમર સપોર્ટ અને ટિકિટ ડેસ્ક (/admin/tickets - Admin અને Manager)
+   - યુઝર પોર્ટલ પરથી આવેલી ગ્રાહકોની સપોર્ટ ટિકિટ્સ શોધવી, સ્ટેટસ અને
+     પ્રાથમિકતા મુજબ ફિલ્ટર કરવી.
+   - ગ્રાહકને સત્તાવાર જવાબ (Admin Reply) આપવો તથા ટિકિટનું સ્ટેટસ (Open,
+     In Progress, Resolved, Closed) અને પ્રાથમિકતા બદલવી.
+
+૩. પ્રોમો કોડ્સ અને ડિસ્કાઉન્ટ કૂપન મેનેજર (/admin/coupons - Admin અને Manager)
+   - ટકાવારી (%) અથવા ફિક્સ રકમની ડિસ્કાઉન્ટ કૂપન બનાવવી (મિનિમમ ઓર્ડર,
+     મહત્તમ ઉપયોગ મર્યાદા અને એક્સપાયરી તારીખ સાથે).
+   - કૂપન ચાલુ/બંધ કરવી, ડિલીટ કરવી અને કેટલી વાર વપરાઈ તે ટ્રેક કરવું.
+
+૪. એનાઉન્સમેન્ટ્સ અને બ્રોડકાસ્ટ બેનર (/admin/announcements - Admin અને Manager)
+   - યુઝર સ્ટોરફ્રન્ટ પોર્ટલ, ટીમ વર્કસ્પેસ અથવા બંને જગ્યાએ લાઈવ સૂચના કે
+     ઓફર બેનર પ્રકાશિત કરવા, છુપાવવા અથવા ડિલીટ કરવા.
+
+૫. ટીમ ટાસ્ક એસાઈનમેન્ટ અને મોનિટરિંગ (/tasks - Admin અને Manager)
+   - કોઈપણ ટીમ મેમ્બરને ફોલો-અપ ટાસ્ક સોંપવો અને ટીમના બાકી/પૂર્ણ ટાસ્ક્સ
+     મોનિટર કરવા.
+
+૬. બિઝનેસ પ્રોફાઈલ અને બ્રાન્ડિંગ સેટિંગ્સ (/business-profile - Admin અને Manager)
+   - કંપનીની વિગતો સેટ કરવી: બિઝનેસનું નામ, ટેગલાઈન, ઈન્ડસ્ટ્રી, ઈમેલ, ફોન,
+     વેબસાઈટ, સરનામું, શહેર, દેશ અને Tax / GST ID.
+   - ફાઈનાન્સિયલ સેટિંગ્સ: કરન્સી, કરન્સી સિમ્બોલ (જેમ કે INR / ₹), ડિફોલ્ટ
+     ટેક્સ રેટ %, ઈન્વોઈસ પ્રીફિક્સ (જેમ કે INV-), નાણાકીય વર્ષની શરૂઆત અને
+     ઈન્વોઈસ ફૂટર નોટ્સ (જે બધા બિલ, PDF અને યુઝર પોર્ટલમાં લાગુ પડે છે).
+
+૭. ઓટોમેશન રૂલ મેનેજમેન્ટ (/automations - Admin અને Manager)
+   - નવા ઓટોમેશન રૂલ્સ બનાવવા:
+     - Low Stock Inventory Watchdog (ઓછા સ્ટોકનું એલર્ટ)
+     - Overdue Invoice Escalator (તારીખ વીતી ગયેલા બિલને આપમેળે Overdue કરવા)
+     - Auto-VIP Loyalty Upgrade (નિશ્ચિત રકમથી વધુ ખરીદી પર ગ્રાહકને VIP બનાવવા)
+     - Dormant Account Detector (લાંબા સમયથી ઓર્ડર ન આપનાર ગ્રાહકો શોધવા)
+     - Daily Digest રિપોર્ટ રૂલ
+   - કોઈપણ ઓટોમેશન રૂલને ચાલુ/બંધ (Enable / Pause) કરવો અથવા ડિલીટ કરવો.
+
+૮. ખર્ચ (Expense) ડિલીટ કરવાનો અધિકાર (/finance - Admin અને Manager)
+   - નોંધાયેલા ખર્ચની એન્ટ્રી ઓડિટ લોગ સાથે ડિલીટ કરવાની સત્તા.
+
+૯. સંપૂર્ણ રોલ-બેઝ્ડ એક્સેસ કંટ્રોલ (RBAC)
+   - Public Portal, Staff, Manager અને Admin માટે અલગ-અલગ સુરક્ષિત પરવાનગીઓ
+     અને રૂટ પ્રોટેક્શન.
+
+================================================================================

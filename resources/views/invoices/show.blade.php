@@ -1,0 +1,157 @@
+@extends('layouts.app')
+@section('title', $invoice->invoice_number)
+
+@section('content')
+@php $sym = $profile->currency_symbol ?? '₹'; @endphp
+
+<div class="bp-page-head">
+    <div>
+        <h1 class="bp-page-title">Invoice {{ $invoice->invoice_number }}</h1>
+        <p class="bp-page-sub">Issued {{ $invoice->issue_date?->format('M d, Y') }} · Due {{ $invoice->due_date?->format('M d, Y') }}</p>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a href="{{ route('invoices.pdf', $invoice) }}" class="bp-btn bp-btn-primary">Download PDF</a>
+        <a href="{{ route('invoices.print', $invoice) }}" target="_blank" class="bp-btn bp-btn-outline">Print View</a>
+        @if($invoice->balanceDue() > 0 && $invoice->status !== 'cancelled')
+            <button type="button" data-modal-open="bpRecordPayModal" class="bp-btn bp-btn-emerald">+ Record Payment</button>
+        @endif
+        <a href="{{ route('invoices.index') }}" class="bp-btn bp-btn-outline">← All Invoices</a>
+    </div>
+</div>
+
+<div class="bp-grid bp-grid-sidebar">
+    <div class="bp-card">
+        <div class="bp-card-body" style="padding:28px;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:16px;padding-bottom:20px;border-bottom:1px solid var(--bp-border);">
+                <div>
+                    <div style="font-size:20px;font-weight:800;color:var(--bp-text);">{{ $profile->business_name }}</div>
+                    <div style="font-size:13px;color:var(--bp-text-muted);">{{ $profile->address }}{{ $profile->city ? ', '.$profile->city : '' }}</div>
+                    <div style="font-size:13px;color:var(--bp-text-muted);">{{ $profile->email }} · {{ $profile->phone }}</div>
+                </div>
+                <div style="text-align:right;">
+                    <div style="font-size:22px;font-weight:800;color:var(--bp-primary);">INVOICE</div>
+                    <div style="font-weight:700;">#{{ $invoice->invoice_number }}</div>
+                    <span class="bp-badge bp-badge-indigo" style="margin-top:4px;">{{ strtoupper($invoice->status) }}</span>
+                </div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:20px 0;">
+                <div style="padding:14px;background:var(--bp-surface-alt);border-radius:10px;">
+                    <div style="font-size:11px;font-weight:700;color:var(--bp-text-muted);text-transform:uppercase;">Bill To</div>
+                    <div style="font-weight:700;margin-top:4px;">{{ $invoice->customer?->name }}</div>
+                    <div style="font-size:13px;color:var(--bp-text-muted);">{{ $invoice->customer?->company }}</div>
+                    <div style="font-size:13px;color:var(--bp-text-muted);">{{ $invoice->customer?->email }}</div>
+                </div>
+                <div style="padding:14px;background:var(--bp-surface-alt);border-radius:10px;">
+                    <div style="font-size:11px;font-weight:700;color:var(--bp-text-muted);text-transform:uppercase;">Billing Summary</div>
+                    <div style="font-size:13px;margin-top:4px;">Total: <strong>{{ $sym }}{{ number_format((float)$invoice->total_amount, 2) }}</strong></div>
+                    <div style="font-size:13px;">Paid: <strong style="color:var(--bp-emerald);">{{ $sym }}{{ number_format((float)$invoice->paid_amount, 2) }}</strong></div>
+                    <div style="font-size:13px;">Balance Due: <strong style="color:var(--bp-rose);">{{ $sym }}{{ number_format($invoice->balanceDue(), 2) }}</strong></div>
+                </div>
+            </div>
+
+            <div class="bp-table-wrap">
+                <table class="bp-table">
+                    <thead><tr><th>Description</th><th>Qty</th><th>Unit Price</th><th style="text-align:right;">Line Total</th></tr></thead>
+                    <tbody>
+                    @foreach($invoice->items as $item)
+                        <tr>
+                            <td style="font-weight:600;">{{ $item->description }}</td>
+                            <td>{{ $item->quantity }}</td>
+                            <td>{{ $sym }}{{ number_format((float)$item->unit_price, 2) }}</td>
+                            <td style="text-align:right;font-weight:600;">{{ $sym }}{{ number_format((float)$item->total_price, 2) }}</td>
+                        </tr>
+                    @endforeach
+                    </tbody>
+                </table>
+            </div>
+
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-top:20px;gap:20px;flex-wrap:wrap;">
+                <div style="flex:1;min-width:220px;font-size:13px;color:var(--bp-text-muted);">
+                    <strong>Notes:</strong><br>{{ $invoice->notes ?: 'Thank you for your business.' }}
+                </div>
+                <div style="width:260px;display:flex;flex-direction:column;gap:6px;">
+                    <div style="display:flex;justify-content:space-between;"><span>Subtotal</span><strong>{{ $sym }}{{ number_format((float)$invoice->subtotal, 2) }}</strong></div>
+                    <div style="display:flex;justify-content:space-between;"><span>Tax ({{ $invoice->tax_rate }}%)</span><span>{{ $sym }}{{ number_format((float)$invoice->tax_amount, 2) }}</span></div>
+                    <div style="display:flex;justify-content:space-between;"><span>Discount</span><span>-{{ $sym }}{{ number_format((float)$invoice->discount_amount, 2) }}</span></div>
+                    <div style="display:flex;justify-content:space-between;font-size:17px;font-weight:800;border-top:1px solid var(--bp-border);padding-top:8px;">
+                        <span>Balance Due</span><span style="color:var(--bp-primary);">{{ $sym }}{{ number_format($invoice->balanceDue(), 2) }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:18px;">
+        <div class="bp-card">
+            <div class="bp-card-head"><h2 class="bp-card-title">Payment History</h2></div>
+            <div class="bp-card-body" style="padding:12px 18px;">
+                @forelse($invoice->payments as $pay)
+                    <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f1f5f9;">
+                        <div>
+                            <div style="font-weight:600;font-size:13px;">{{ $pay->payment_number }}</div>
+                            <div style="font-size:11.5px;color:var(--bp-text-muted);">{{ $pay->payment_date?->format('M d, Y') }} · {{ str_replace('_', ' ', $pay->payment_method) }}</div>
+                        </div>
+                        <strong style="color:var(--bp-emerald);">{{ $sym }}{{ number_format((float)$pay->amount, 2) }}</strong>
+                    </div>
+                @empty
+                    <div style="padding:16px;text-align:center;color:var(--bp-text-muted);font-size:13px;">No payments recorded yet.</div>
+                @endforelse
+            </div>
+        </div>
+
+        <div class="bp-card">
+            <div class="bp-card-head"><h2 class="bp-card-title">Manual Status Override</h2></div>
+            <div class="bp-card-body">
+                <form method="POST" action="{{ route('invoices.update-status', $invoice) }}" style="display:flex;gap:8px;">
+                    @csrf @method('PATCH')
+                    <select name="status" class="bp-select">
+                        @foreach(['unpaid', 'overdue', 'draft', 'cancelled'] as $st)
+                            <option value="{{ $st }}" @selected($invoice->status === $st)>{{ ucfirst($st) }}</option>
+                        @endforeach
+                    </select>
+                    <button type="submit" class="bp-btn bp-btn-outline">Save</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Record Payment Modal -->
+<div id="bpRecordPayModal" class="bp-modal-backdrop">
+    <div class="bp-modal">
+        <div class="bp-card-head">
+            <h2 class="bp-card-title">Record Payment for {{ $invoice->invoice_number }}</h2>
+            <button type="button" data-modal-close style="background:none;border:none;font-size:20px;cursor:pointer;">×</button>
+        </div>
+        <form method="POST" action="{{ route('finance.payments.store') }}" class="bp-card-body" style="display:flex;flex-direction:column;gap:12px;">
+            @csrf
+            <input type="hidden" name="invoice_id" value="{{ $invoice->id }}">
+            <div class="bp-field">
+                <label class="bp-label">Amount ({{ $sym }}) *</label>
+                <input type="number" step="0.01" min="0.01" max="{{ $invoice->balanceDue() }}" name="amount" value="{{ number_format($invoice->balanceDue(), 2, '.', '') }}" class="bp-input" required>
+            </div>
+            <div class="bp-field">
+                <label class="bp-label">Payment Method *</label>
+                <select name="payment_method" class="bp-select">
+                    @foreach(\App\Models\Payment::METHODS as $m)
+                        <option value="{{ $m }}">{{ strtoupper(str_replace('_', ' ', $m)) }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="bp-field">
+                <label class="bp-label">Payment Date *</label>
+                <input type="date" name="payment_date" value="{{ date('Y-m-d') }}" class="bp-input" required>
+            </div>
+            <div class="bp-field">
+                <label class="bp-label">Transaction Reference</label>
+                <input type="text" name="reference" placeholder="ACH / UTR / Card Auth #" class="bp-input">
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:6px;">
+                <button type="button" data-modal-close class="bp-btn bp-btn-outline">Cancel</button>
+                <button type="submit" class="bp-btn bp-btn-emerald">Confirm Payment</button>
+            </div>
+        </form>
+    </div>
+</div>
+@endsection
