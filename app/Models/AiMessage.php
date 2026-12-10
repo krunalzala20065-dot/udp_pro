@@ -13,13 +13,16 @@ class AiMessage extends Model
         'agent_type',
         'message',
         'action_taken',
+        'action_status',
         'action_payload',
+        'pending_action',
     ];
 
     protected function casts(): array
     {
         return [
             'action_payload' => 'array',
+            'pending_action' => 'array',
         ];
     }
 

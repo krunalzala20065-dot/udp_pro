@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\CustomerUpdateMail;
 use App\Models\ActivityLog;
 use App\Models\Announcement;
 use App\Models\BusinessProfile;
@@ -14,6 +15,8 @@ use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\StockMovement;
 use App\Models\SupportTicket;
+use App\Services\GstCalculatorService;
+use App\Services\MessagingService;
 use App\Services\PdfInvoiceService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -172,6 +175,7 @@ class PortalController extends Controller
             $taxRate = (float) ($profile->default_tax_rate ?? 18.00);
             $taxAmount = round($taxable * ($taxRate / 100), 2);
             $totalAmount = round($taxable + $taxAmount, 2);
+            $gst = GstCalculatorService::splitTax($taxAmount, $profile, $customer);
 
             $orderNotes = ($data['notes'] ?? null) ?: 'Placed via User Self-Service Portal';
             if ($couponCode !== '' && $discountAmount > 0) {
@@ -187,6 +191,11 @@ class PortalController extends Controller
                 'subtotal' => $subtotal,
                 'tax_rate' => $taxRate,
                 'tax_amount' => $taxAmount,
+                'gst_type' => $gst['gst_type'],
+                'cgst_amount' => $gst['cgst_amount'],
+                'sgst_amount' => $gst['sgst_amount'],
+                'igst_amount' => $gst['igst_amount'],
+                'place_of_supply' => $gst['place_of_supply'],
                 'discount_amount' => $discountAmount,
                 'total_amount' => $totalAmount,
                 'notes' => $orderNotes,
@@ -204,6 +213,11 @@ class PortalController extends Controller
                 'subtotal' => $subtotal,
                 'tax_rate' => $taxRate,
                 'tax_amount' => $taxAmount,
+                'gst_type' => $gst['gst_type'],
+                'cgst_amount' => $gst['cgst_amount'],
+                'sgst_amount' => $gst['sgst_amount'],
+                'igst_amount' => $gst['igst_amount'],
+                'place_of_supply' => $gst['place_of_supply'],
                 'discount_amount' => $discountAmount,
                 'total_amount' => $totalAmount,
                 'paid_amount' => 0,
@@ -221,6 +235,7 @@ class PortalController extends Controller
                     'sale_id' => $sale->id,
                     'product_id' => $product->id,
                     'product_name' => $product->name,
+                    'hsn_sac' => $product->hsn_sac,
                     'quantity' => $item['qty'],
                     'unit_price' => $item['unitPrice'],
                     'total_price' => $item['lineTotal'],
@@ -230,8 +245,11 @@ class PortalController extends Controller
                     'invoice_id' => $invoice->id,
                     'product_id' => $product->id,
                     'description' => $product->name,
+                    'hsn_sac' => $product->hsn_sac,
                     'quantity' => $item['qty'],
                     'unit_price' => $item['unitPrice'],
+                    'gst_rate' => $taxRate,
+                    'tax_amount' => round($item['lineTotal'] * ($taxRate / 100), 2),
                     'total_price' => $item['lineTotal'],
                 ]);
 
@@ -251,6 +269,33 @@ class PortalController extends Controller
 
             return $invoice;
         });
+
+        $invoice->load(['customer', 'sale']);
+        $sym = $profile->currency_symbol ?: '₹';
+        $payUrl = route('pay.show', $invoice->ensurePaymentToken());
+        MessagingService::dispatchEmailEvent(
+            'orders',
+            $data['email'] ?? $invoice->customer?->email,
+            new CustomerUpdateMail(
+                "Order Confirmed ({$invoice->invoice_number}) · {$profile->business_name}",
+                "Order Confirmation · {$invoice->invoice_number}",
+                $data['name'] ?? ($invoice->customer?->name ?: 'Customer'),
+                "Thank you for placing your order with {$profile->business_name}.\nInvoice: {$invoice->invoice_number}\nTotal Amount: {$sym}".number_format((float) $invoice->total_amount, 2)."\nDue Date: ".($invoice->due_date?->format('d M Y') ?? 'On Receipt'),
+                'Pay Online / View Invoice',
+                $payUrl,
+                $profile
+            ),
+            "Portal order confirmation email ({$invoice->invoice_number})",
+            $profile
+        );
+        MessagingService::dispatchWhatsAppEvent(
+            'orders',
+            $data['phone'] ?? $invoice->customer?->phone,
+            "Thank you for your order with {$profile->business_name}!\nInvoice: {$invoice->invoice_number}\nTotal: {$sym}".number_format((float) $invoice->total_amount, 2)."\nPay via UPI/QR: {$payUrl}",
+            $data['email'] ?? $invoice->customer?->email,
+            $invoice->customer_id,
+            $profile
+        );
 
         if ($request->boolean('from_user_panel') && auth()->check()) {
             return redirect()->route('user.orders')

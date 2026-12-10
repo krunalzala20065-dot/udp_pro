@@ -15,7 +15,7 @@
         <span class="bp-badge bp-badge-indigo">{{ $profile->currency }} ({{ $profile->currency_symbol }})</span>
     </div>
     <div class="bp-card-body">
-        <form method="POST" action="{{ route('business.profile.update') }}" class="bp-form-grid">
+        <form method="POST" action="{{ route('business.profile.update') }}" enctype="multipart/form-data" class="bp-form-grid">
             @csrf
             @method('PUT')
 
@@ -60,6 +60,19 @@
                 <input type="text" name="city" value="{{ old('city', $profile->city) }}" class="bp-input">
             </div>
             <div class="bp-field">
+                <label class="bp-label">State (for GST)</label>
+                <select name="state" id="bpBusinessState" class="bp-select" onchange="var opt=this.options[this.selectedIndex];document.getElementById('bpBusinessStateCode').value=opt.getAttribute('data-code')||'';">
+                    <option value="">Select Indian State / UT</option>
+                    @foreach(\App\Services\GstCalculatorService::INDIAN_STATES as $code => $stateName)
+                        <option value="{{ $stateName }}" data-code="{{ $code }}" @selected(old('state', $profile->state) === $stateName)>{{ $code }} - {{ $stateName }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="bp-field">
+                <label class="bp-label">GST State Code</label>
+                <input type="text" name="state_code" id="bpBusinessStateCode" maxlength="5" placeholder="e.g. 27" value="{{ old('state_code', $profile->state_code) }}" class="bp-input">
+            </div>
+            <div class="bp-field">
                 <label class="bp-label">Country</label>
                 <input type="text" name="country" value="{{ old('country', $profile->country) }}" class="bp-input">
             </div>
@@ -89,6 +102,31 @@
                         <option value="{{ $month }}" @selected(old('fiscal_year_start', $profile->fiscal_year_start) === $month)>{{ $month }}</option>
                     @endforeach
                 </select>
+            </div>
+            <div class="bp-field">
+                <label class="bp-label">UPI ID / VPA (for Invoice QR &amp; Payment Links)</label>
+                <input type="text" name="upi_id" maxlength="120" placeholder="e.g. yourbusiness@okicici" value="{{ old('upi_id', $profile->upi_id) }}" class="bp-input">
+            </div>
+            <div class="bp-field">
+                <label class="bp-label">UPI Payee Display Name</label>
+                <input type="text" name="upi_name" maxlength="120" placeholder="Defaults to Business Name" value="{{ old('upi_name', $profile->upi_name) }}" class="bp-input">
+            </div>
+            <div class="bp-field bp-field-full">
+                <label class="bp-label">Custom Payment QR Code Image (GPay / PhonePe / Paytm QR — Optional)</label>
+                <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:12px;border:1px dashed var(--bp-border);border-radius:10px;background:var(--bp-surface-alt);">
+                    @if($profile->upi_qr_image)
+                        <img src="{{ asset($profile->upi_qr_image) }}" alt="Business UPI QR" style="width:96px;height:96px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid var(--bp-border);padding:4px;">
+                    @endif
+                    <div style="flex:1;min-width:220px;">
+                        <input type="file" name="upi_qr_image" accept="image/png,image/jpeg,image/webp" class="bp-input">
+                        <div style="font-size:12px;color:var(--bp-text-muted);margin-top:4px;">When uploaded, your real bank/GPay/PhonePe QR image is shown on invoices &amp; payment links instead of auto-generated QR.</div>
+                        @if($profile->upi_qr_image)
+                            <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;margin-top:6px;cursor:pointer;">
+                                <input type="checkbox" name="remove_upi_qr_image" value="1"> Remove custom QR (use dynamic UPI QR)
+                            </label>
+                        @endif
+                    </div>
+                </div>
             </div>
 
             <div class="bp-field bp-field-full">

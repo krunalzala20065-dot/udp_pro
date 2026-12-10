@@ -2,13 +2,18 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToBusiness;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 class Invoice extends Model
 {
+    use BelongsToBusiness;
+
     protected $fillable = [
+        'business_id',
         'invoice_number',
         'sale_id',
         'customer_id',
@@ -19,24 +24,57 @@ class Invoice extends Model
         'subtotal',
         'tax_rate',
         'tax_amount',
+        'gst_type',
+        'cgst_amount',
+        'sgst_amount',
+        'igst_amount',
+        'place_of_supply',
         'discount_amount',
         'total_amount',
         'paid_amount',
         'notes',
+        'payment_token',
+        'payment_link_viewed_at',
+        'upi_utr_submitted',
+        'emailed_at',
     ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (self $invoice) {
+            if (empty($invoice->payment_token)) {
+                $invoice->payment_token = Str::random(32);
+            }
+        });
+    }
 
     protected function casts(): array
     {
         return [
             'issue_date' => 'date',
             'due_date' => 'date',
+            'payment_link_viewed_at' => 'datetime',
+            'emailed_at' => 'datetime',
             'subtotal' => 'decimal:2',
             'tax_rate' => 'decimal:2',
             'tax_amount' => 'decimal:2',
+            'cgst_amount' => 'decimal:2',
+            'sgst_amount' => 'decimal:2',
+            'igst_amount' => 'decimal:2',
             'discount_amount' => 'decimal:2',
             'total_amount' => 'decimal:2',
             'paid_amount' => 'decimal:2',
         ];
+    }
+
+    public function ensurePaymentToken(): string
+    {
+        if (empty($this->payment_token)) {
+            $this->payment_token = Str::random(32);
+            $this->save();
+        }
+
+        return $this->payment_token;
     }
 
     public function balanceDue(): float

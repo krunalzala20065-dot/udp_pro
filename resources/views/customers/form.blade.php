@@ -51,8 +51,25 @@
             </div>
 
             <div class="bp-field">
+                <label class="bp-label">GSTIN (15-digit, optional)</label>
+                <input type="text" name="gstin" maxlength="20" placeholder="e.g. 27ABCDE1234F1Z5" value="{{ old('gstin', $customer->gstin) }}" class="bp-input" style="text-transform:uppercase;">
+            </div>
+            <div class="bp-field">
                 <label class="bp-label">City</label>
                 <input type="text" name="city" value="{{ old('city', $customer->city) }}" class="bp-input">
+            </div>
+            <div class="bp-field">
+                <label class="bp-label">State (for GST)</label>
+                <select name="state" id="bpCustomerState" class="bp-select" onchange="var opt=this.options[this.selectedIndex];document.getElementById('bpCustomerStateCode').value=opt.getAttribute('data-code')||'';">
+                    <option value="">Select Indian State / UT</option>
+                    @foreach(\App\Services\GstCalculatorService::INDIAN_STATES as $code => $stateName)
+                        <option value="{{ $stateName }}" data-code="{{ $code }}" @selected(old('state', $customer->state) === $stateName)>{{ $code }} - {{ $stateName }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="bp-field">
+                <label class="bp-label">GST State Code</label>
+                <input type="text" name="state_code" id="bpCustomerStateCode" maxlength="5" placeholder="e.g. 27" value="{{ old('state_code', $customer->state_code) }}" class="bp-input">
             </div>
             <div class="bp-field">
                 <label class="bp-label">Country</label>

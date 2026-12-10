@@ -13,7 +13,7 @@
 <div class="bp-grid {{ $product->exists ? 'bp-grid-sidebar' : '' }}">
     <div class="bp-card">
         <div class="bp-card-body">
-            <form method="POST" action="{{ $product->exists ? route('products.update', $product) : route('products.store') }}" class="bp-form-grid">
+            <form method="POST" action="{{ $product->exists ? route('products.update', $product) : route('products.store') }}" enctype="multipart/form-data" class="bp-form-grid">
                 @csrf
                 @if($product->exists) @method('PUT') @endif
 
@@ -22,13 +22,28 @@
                     <input type="text" name="sku" value="{{ old('sku', $product->sku) }}" placeholder="e.g. BP-1009" class="bp-input" required>
                 </div>
                 <div class="bp-field">
-                    <label class="bp-label">Product Name *</label>
+                    <label class="bp-label">Item Type *</label>
+                    <select name="type" class="bp-select">
+                        <option value="product" @selected(old('type', $product->type ?: 'product') === 'product')>Physical Product</option>
+                        <option value="service" @selected(old('type', $product->type) === 'service')>Service / Subscription</option>
+                    </select>
+                </div>
+                <div class="bp-field bp-field-full">
+                    <label class="bp-label">Product / Service Name *</label>
                     <input type="text" name="name" value="{{ old('name', $product->name) }}" class="bp-input" required>
                 </div>
 
                 <div class="bp-field">
                     <label class="bp-label">Category *</label>
                     <input type="text" name="category" value="{{ old('category', $product->category ?: 'General') }}" class="bp-input" required>
+                </div>
+                <div class="bp-field">
+                    <label class="bp-label">HSN / SAC Code</label>
+                    <input type="text" name="hsn_sac" maxlength="20" placeholder="e.g. 998314 or 8471" value="{{ old('hsn_sac', $product->hsn_sac) }}" class="bp-input">
+                </div>
+                <div class="bp-field">
+                    <label class="bp-label">GST Rate (%)</label>
+                    <input type="number" step="0.01" min="0" max="100" name="gst_rate" placeholder="e.g. 18" value="{{ old('gst_rate', $product->gst_rate) }}" class="bp-input">
                 </div>
                 <div class="bp-field">
                     <label class="bp-label">Unit *</label>
@@ -65,6 +80,24 @@
                         <option value="active" @selected(old('status', $product->status) === 'active')>Active</option>
                         <option value="discontinued" @selected(old('status', $product->status) === 'discontinued')>Discontinued</option>
                     </select>
+                </div>
+
+                <div class="bp-field bp-field-full">
+                    <label class="bp-label">Product Photo (JPG / PNG / WEBP, max 3MB)</label>
+                    <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+                        <img id="bpProductPreview"
+                             src="{{ $product->imageUrl() ?: '' }}"
+                             alt="{{ $product->name ?: 'Preview' }}"
+                             style="{{ $product->imageUrl() ? '' : 'display:none;' }}width:72px;height:72px;border-radius:12px;object-fit:cover;border:1px solid var(--bp-border);background:var(--bp-surface-alt);">
+                        <div style="flex:1;min-width:220px;">
+                            <input type="file" name="image_file" accept="image/*" class="bp-input" onchange="if(this.files && this.files[0]){var img=document.getElementById('bpProductPreview');img.src=URL.createObjectURL(this.files[0]);img.style.display='block';}">
+                            @if($product->exists && $product->imageUrl())
+                                <label style="display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:12px;color:var(--bp-rose);cursor:pointer;">
+                                    <input type="checkbox" name="remove_image" value="1"> Remove existing product photo
+                                </label>
+                            @endif
+                        </div>
+                    </div>
                 </div>
 
                 <div class="bp-field bp-field-full">

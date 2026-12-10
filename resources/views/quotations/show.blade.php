@@ -21,6 +21,7 @@
         @elseif($quotation->convertedSale)
             <a href="{{ route('sales.show', $quotation->convertedSale) }}" class="bp-btn bp-btn-primary">View Sale {{ $quotation->convertedSale->sale_number }}</a>
         @endif
+        <a href="{{ \App\Services\UpiPaymentService::whatsappQuotationUrl($quotation, $businessProfile, route('quotations.show', $quotation)) }}" target="_blank" rel="noopener" class="bp-btn bp-btn-emerald">Send WhatsApp</a>
         <button type="button" onclick="window.print()" class="bp-btn bp-btn-outline">Print Quote</button>
         <a href="{{ route('quotations.index') }}" class="bp-btn bp-btn-soft">← Back</a>
     </div>

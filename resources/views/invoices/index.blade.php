@@ -75,8 +75,15 @@
                         {{ $sym }}{{ number_format($inv->balanceDue(), 2) }}
                     </td>
                     <td style="text-align:right;white-space:nowrap;">
+                        @php
+                            $invToken = $inv->ensurePaymentToken();
+                            $invPayUrl = route('pay.show', $invToken);
+                            $invWaUrl = \App\Services\UpiPaymentService::whatsappInvoiceUrl($inv, $businessProfile, $invPayUrl);
+                        @endphp
                         <a href="{{ route('invoices.show', $inv) }}" class="bp-btn bp-btn-sm bp-btn-outline">View</a>
                         <a href="{{ route('invoices.pdf', $inv) }}" class="bp-btn bp-btn-sm bp-btn-soft">PDF</a>
+                        <a href="{{ $invPayUrl }}" target="_blank" rel="noopener" class="bp-btn bp-btn-sm bp-btn-outline">QR / Pay</a>
+                        <a href="{{ $invWaUrl }}" target="_blank" rel="noopener" class="bp-btn bp-btn-sm bp-btn-emerald">WhatsApp</a>
                     </td>
                 </tr>
             @empty

@@ -10,6 +10,7 @@
         <p class="bp-page-sub">Period financial performance, top revenue drivers, and inventory valuation</p>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <a href="{{ route('reports.export', ['start_date' => $start, 'end_date' => $end, 'format' => 'pdf']) }}" class="bp-btn bp-btn-emerald">Export PDF</a>
         <a href="{{ route('reports.export', ['start_date' => $start, 'end_date' => $end, 'format' => 'csv']) }}" class="bp-btn bp-btn-outline">Export CSV</a>
         <a href="{{ route('reports.export', ['start_date' => $start, 'end_date' => $end, 'format' => 'xlsx']) }}" class="bp-btn bp-btn-primary">Export Excel (.xlsx)</a>
     </div>
@@ -26,8 +27,8 @@
 </div>
 
 <div class="bp-grid bp-grid-4" style="margin-bottom:20px;">
-    <div class="bp-kpi"><div><div class="bp-kpi-label">Period Revenue</div><div class="bp-kpi-val">{{ $sym }}{{ number_format($salesRevenue, 2) }}</div><div class="bp-kpi-sub">{{ $ordersCount }} active order(s)</div></div></div>
-    <div class="bp-kpi"><div><div class="bp-kpi-label">Period Expenses</div><div class="bp-kpi-val" style="color:var(--bp-rose);">{{ $sym }}{{ number_format($expensesTotal, 2) }}</div><div class="bp-kpi-sub">Cash collected: {{ $sym }}{{ number_format($paymentsCollected, 2) }}</div></div></div>
+    <div class="bp-kpi"><div><div class="bp-kpi-label">Period Revenue</div><div class="bp-kpi-val">{{ $sym }}{{ number_format($salesRevenue + ($otherIncome ?? 0), 2) }}</div><div class="bp-kpi-sub">{{ $ordersCount }} orders · Income: {{ $sym }}{{ number_format($otherIncome ?? 0, 2) }}</div></div></div>
+    <div class="bp-kpi"><div><div class="bp-kpi-label">Period Expenses</div><div class="bp-kpi-val" style="color:var(--bp-rose);">{{ $sym }}{{ number_format($expensesTotal, 2) }}</div><div class="bp-kpi-sub">Purchases: {{ $sym }}{{ number_format($purchaseSpend ?? 0, 2) }}</div></div></div>
     <div class="bp-kpi"><div><div class="bp-kpi-label">Period Net Profit</div><div class="bp-kpi-val" style="color:var(--bp-emerald);">{{ $sym }}{{ number_format($netProfit, 2) }}</div><div class="bp-kpi-sub">Margin: {{ $profitMargin }}%</div></div></div>
     <div class="bp-kpi"><div><div class="bp-kpi-label">Inventory Valuation</div><div class="bp-kpi-val">{{ $sym }}{{ number_format($inventoryValuation, 2) }}</div><div class="bp-kpi-sub">Retail value: {{ $sym }}{{ number_format($potentialRetail, 2) }}</div></div></div>
 </div>
@@ -82,6 +83,79 @@
                 </tbody>
             </table>
         </div>
+    </div>
+</div>
+
+<div class="bp-card" style="margin-top:20px;">
+    <div class="bp-card-head" style="flex-wrap:wrap;gap:10px;">
+        <div>
+            <h2 class="bp-card-title">GSTR-1 Outward Supplies Summary (GST Tax Register)</h2>
+            <p style="font-size:12px;color:var(--bp-text-muted);margin:2px 0 0;">Intra-state CGST + SGST &amp; Inter-state IGST breakdown for issued invoices</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a href="{{ route('reports.gst-export', ['start_date' => $start, 'end_date' => $end, 'format' => 'csv']) }}" class="bp-btn bp-btn-sm bp-btn-outline">Export GSTR-1 CSV</a>
+            <a href="{{ route('reports.gst-export', ['start_date' => $start, 'end_date' => $end, 'format' => 'xlsx']) }}" class="bp-btn bp-btn-sm bp-btn-primary">Export GSTR-1 Excel (.xlsx)</a>
+        </div>
+    </div>
+    <div class="bp-card-body" style="padding-bottom:10px;">
+        <div class="bp-grid bp-grid-4" style="gap:12px;margin-bottom:14px;">
+            <div style="padding:10px 12px;border-radius:10px;background:var(--bp-surface-alt);">
+                <div style="font-size:11px;color:var(--bp-text-muted);font-weight:700;text-transform:uppercase;">Taxable Value</div>
+                <div style="font-size:16px;font-weight:800;margin-top:2px;">{{ $sym }}{{ number_format($gstSummary['taxable_value'] ?? 0, 2) }}</div>
+            </div>
+            <div style="padding:10px 12px;border-radius:10px;background:var(--bp-surface-alt);">
+                <div style="font-size:11px;color:var(--bp-text-muted);font-weight:700;text-transform:uppercase;">CGST + SGST</div>
+                <div style="font-size:16px;font-weight:800;margin-top:2px;">{{ $sym }}{{ number_format(($gstSummary['cgst'] ?? 0) + ($gstSummary['sgst'] ?? 0), 2) }}</div>
+            </div>
+            <div style="padding:10px 12px;border-radius:10px;background:var(--bp-surface-alt);">
+                <div style="font-size:11px;color:var(--bp-text-muted);font-weight:700;text-transform:uppercase;">IGST</div>
+                <div style="font-size:16px;font-weight:800;margin-top:2px;">{{ $sym }}{{ number_format($gstSummary['igst'] ?? 0, 2) }}</div>
+            </div>
+            <div style="padding:10px 12px;border-radius:10px;background:var(--bp-surface-alt);">
+                <div style="font-size:11px;color:var(--bp-text-muted);font-weight:700;text-transform:uppercase;">Total GST Output</div>
+                <div style="font-size:16px;font-weight:800;color:var(--bp-primary);margin-top:2px;">{{ $sym }}{{ number_format($gstSummary['total_tax'] ?? 0, 2) }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="bp-table-wrap">
+        <table class="bp-table">
+            <thead>
+            <tr>
+                <th>Invoice #</th>
+                <th>Date</th>
+                <th>Customer &amp; GSTIN</th>
+                <th>Place of Supply</th>
+                <th>Supply Type</th>
+                <th style="text-align:right;">Taxable</th>
+                <th style="text-align:right;">CGST</th>
+                <th style="text-align:right;">SGST</th>
+                <th style="text-align:right;">IGST</th>
+                <th style="text-align:right;">Total</th>
+            </tr>
+            </thead>
+            <tbody>
+            @forelse($gstInvoices as $inv)
+                @php $taxable = max(0, (float)$inv->subtotal - (float)$inv->discount_amount); @endphp
+                <tr>
+                    <td><a href="{{ route('invoices.show', $inv) }}" style="font-weight:700;">{{ $inv->invoice_number }}</a></td>
+                    <td>{{ $inv->issue_date?->format('M d, Y') }}</td>
+                    <td>
+                        <div style="font-weight:600;">{{ $inv->customer?->name ?? 'Walk-in' }}</div>
+                        <div style="font-size:11px;color:var(--bp-text-muted);">{{ $inv->customer?->gstin ?: 'Unregistered / B2C' }}</div>
+                    </td>
+                    <td>{{ $inv->place_of_supply ?: $inv->customer?->state ?: '—' }}</td>
+                    <td><span class="bp-badge {{ $inv->gst_type === 'inter_state' ? 'bp-badge-amber' : 'bp-badge-emerald' }}">{{ $inv->gst_type === 'inter_state' ? 'IGST (Inter)' : ($inv->gst_type === 'intra_state' ? 'CGST+SGST' : 'NO TAX') }}</span></td>
+                    <td style="text-align:right;">{{ $sym }}{{ number_format($taxable, 2) }}</td>
+                    <td style="text-align:right;">{{ $sym }}{{ number_format((float)$inv->cgst_amount, 2) }}</td>
+                    <td style="text-align:right;">{{ $sym }}{{ number_format((float)$inv->sgst_amount, 2) }}</td>
+                    <td style="text-align:right;">{{ $sym }}{{ number_format((float)$inv->igst_amount, 2) }}</td>
+                    <td style="text-align:right;font-weight:700;">{{ $sym }}{{ number_format((float)$inv->total_amount, 2) }}</td>
+                </tr>
+            @empty
+                <tr><td colspan="10" style="text-align:center;color:var(--bp-text-muted);padding:20px;">No invoices recorded in selected period.</td></tr>
+            @endforelse
+            </tbody>
+        </table>
     </div>
 </div>
 @endsection

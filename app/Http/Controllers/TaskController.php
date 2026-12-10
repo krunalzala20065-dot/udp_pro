@@ -95,6 +95,35 @@ class TaskController extends Controller
         return back()->with('success', "Task '{$task->title}' added.");
     }
 
+    public function update(Request $request, Task $task): RedirectResponse
+    {
+        $user = auth()->user();
+        if (! $user->hasRole('admin', 'manager') && $task->created_by !== $user->id) {
+            abort(403, 'Only managers, admins, or the task creator can edit task details.');
+        }
+
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:160'],
+            'priority' => ['required', Rule::in(Task::PRIORITIES)],
+            'due_date' => ['nullable', 'date'],
+            'assigned_to' => ['nullable', 'exists:users,id'],
+        ]);
+
+        $payload = [
+            'title' => $data['title'],
+            'priority' => $data['priority'],
+            'due_date' => $data['due_date'] ?? null,
+        ];
+        if ($user->hasRole('admin', 'manager') && ! empty($data['assigned_to'])) {
+            $payload['assigned_to'] = (int) $data['assigned_to'];
+        }
+
+        $task->update($payload);
+        ActivityLog::record('tasks', 'updated', "Updated task '{$task->title}'.");
+
+        return back()->with('success', "Task '{$task->title}' updated.");
+    }
+
     public function updateStatus(Request $request, Task $task): RedirectResponse
     {
         $user = auth()->user();

@@ -14,13 +14,13 @@
 
 <div class="bp-grid bp-grid-4" style="margin-bottom:20px;">
     <div class="bp-kpi"><div><div class="bp-kpi-label">Open Tickets</div><div class="bp-kpi-val" style="color:var(--bp-primary);">{{ $stats['open'] }}</div></div></div>
-    <div class="bp-kpi"><div><div class="bp-kpi-label">In Progress</div><div class="bp-kpi-val" style="color:var(--bp-amber);">{{ $stats['in_progress'] }}</div></div></div>
+    <div class="bp-kpi"><div><div class="bp-kpi-label">In Progress / Waiting</div><div class="bp-kpi-val" style="color:var(--bp-amber);">{{ $stats['in_progress'] }}</div></div></div>
     <div class="bp-kpi"><div><div class="bp-kpi-label">Resolved</div><div class="bp-kpi-val" style="color:var(--bp-emerald);">{{ $stats['resolved'] }}</div></div></div>
-    <div class="bp-kpi"><div><div class="bp-kpi-label">Urgent Queue</div><div class="bp-kpi-val" style="color:var(--bp-rose);">{{ $stats['urgent'] }}</div></div></div>
+    <div class="bp-kpi"><div><div class="bp-kpi-label">Urgent / CSAT</div><div class="bp-kpi-val" style="color:var(--bp-rose);">{{ $stats['urgent'] }} <span style="font-size:14px;color:var(--bp-amber);">· {{ $stats['avg_rating'] ?? 0 }}★</span></div></div></div>
 </div>
 
 <div class="bp-card">
-    <form method="GET" action="{{ route('admin.tickets') }}" class="bp-filter-bar">
+    <form method="GET" action="{{ route(auth()->user()->hasRole('admin','manager') ? 'admin.tickets' : 'staff.tickets') }}" class="bp-filter-bar">
         <input type="text" name="q" value="{{ request('q') }}" placeholder="Search ticket #, subject, customer..." class="bp-input" style="max-width:250px;">
         <select name="status" class="bp-select" style="max-width:150px;">
             <option value="">All Statuses</option>
@@ -52,10 +52,11 @@
             @forelse($tickets as $t)
                 <tr>
                     <td>
-                        <div style="font-weight:700;">{{ $t->ticket_number }}</div>
+                        <div style="font-weight:700;"><a href="{{ route(auth()->user()->hasRole('admin','manager') ? 'admin.tickets.show' : 'staff.tickets.show', $t) }}">{{ $t->ticket_number }}</a></div>
                         <div style="font-weight:600;margin-top:2px;">{{ $t->subject }}</div>
-                        <div style="font-size:12px;color:var(--bp-text-muted);max-width:300px;">{{ $t->message }}</div>
-                        <div style="font-size:11px;color:var(--bp-text-muted);margin-top:3px;">{{ $t->created_at?->diffForHumans() }}</div>
+                        <div style="font-size:12px;color:var(--bp-text-muted);max-width:300px;">{{ \Illuminate\Support\Str::limit($t->message, 90) }}</div>
+                        <div style="font-size:11px;color:var(--bp-text-muted);margin-top:3px;">{{ $t->created_at?->diffForHumans() }}{{ $t->assignee ? ' · Assigned: '.$t->assignee->name : '' }}</div>
+                        <a href="{{ route(auth()->user()->hasRole('admin','manager') ? 'admin.tickets.show' : 'staff.tickets.show', $t) }}" class="bp-btn bp-btn-sm bp-btn-soft" style="margin-top:6px;">Open Full Thread</a>
                     </td>
                     <td>
                         <div style="font-weight:600;">{{ $t->customer_name }}</div>
@@ -69,7 +70,7 @@
                         <span class="bp-badge {{ $t->status === 'resolved' || $t->status === 'closed' ? 'bp-badge-emerald' : 'bp-badge-indigo' }}">{{ strtoupper($t->status) }}</span>
                     </td>
                     <td style="min-width:290px;">
-                        <form method="POST" action="{{ route('admin.tickets.reply', $t) }}" style="display:flex;flex-direction:column;gap:6px;">
+                        <form method="POST" action="{{ route(auth()->user()->hasRole('admin','manager') ? 'admin.tickets.reply' : 'staff.tickets.reply', $t) }}" style="display:flex;flex-direction:column;gap:6px;">
                             @csrf @method('PATCH')
                             <div style="display:flex;gap:6px;">
                                 <select name="status" class="bp-select" style="padding:4px 8px;font-size:12px;">
@@ -80,6 +81,12 @@
                                 <select name="priority" class="bp-select" style="padding:4px 8px;font-size:12px;">
                                     @foreach(\App\Models\SupportTicket::PRIORITIES as $pr)
                                         <option value="{{ $pr }}" @selected($t->priority === $pr)>{{ ucfirst($pr) }}</option>
+                                    @endforeach
+                                </select>
+                                <select name="assigned_to" class="bp-select" style="padding:4px 8px;font-size:12px;">
+                                    <option value="">Assign...</option>
+                                    @foreach(($staffMembers ?? collect()) as $sm)
+                                        <option value="{{ $sm->id }}" @selected((int)$t->assigned_to === (int)$sm->id)>{{ $sm->name }}</option>
                                     @endforeach
                                 </select>
                             </div>

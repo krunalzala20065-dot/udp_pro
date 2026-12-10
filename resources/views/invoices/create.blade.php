@@ -18,10 +18,10 @@
         <div class="bp-card-body bp-form-grid">
             <div class="bp-field">
                 <label class="bp-label">Customer *</label>
-                <select name="customer_id" class="bp-select" required>
+                <select name="customer_id" class="bp-select" onchange="var s=this.options[this.selectedIndex].getAttribute('data-state');if(s){document.getElementById('bpPlaceOfSupply').value=s;}" required>
                     <option value="">Select customer...</option>
                     @foreach($customers as $c)
-                        <option value="{{ $c->id }}">{{ $c->name }} {{ $c->company ? '('.$c->company.')' : '' }}</option>
+                        <option value="{{ $c->id }}" data-state="{{ $c->state }}">{{ $c->name }} {{ $c->company ? '('.$c->company.')' : '' }}{{ $c->state ? ' — '.$c->state : '' }}</option>
                     @endforeach
                 </select>
             </div>
@@ -35,6 +35,15 @@
                     <input type="date" name="due_date" value="{{ date('Y-m-d', strtotime('+14 days')) }}" class="bp-input" required>
                 </div>
             </div>
+            <div class="bp-field">
+                <label class="bp-label">Place of Supply (State for GST)</label>
+                <select name="place_of_supply" id="bpPlaceOfSupply" class="bp-select">
+                    <option value="">Auto (Customer State / Business State)</option>
+                    @foreach(\App\Services\GstCalculatorService::INDIAN_STATES as $code => $stateName)
+                        <option value="{{ $stateName }}">{{ $code }} - {{ $stateName }}</option>
+                    @endforeach
+                </select>
+            </div>
         </div>
     </div>
 
@@ -47,11 +56,12 @@
             <table class="bp-table">
                 <thead>
                 <tr>
-                    <th style="width:24%;">Catalog Product (Optional)</th>
-                    <th style="width:28%;">Description *</th>
-                    <th style="width:12%;">Qty *</th>
-                    <th style="width:16%;">Unit Price ({{ $sym }})</th>
-                    <th style="width:14%;text-align:right;">Total</th>
+                    <th style="width:22%;">Catalog Product (Optional)</th>
+                    <th style="width:24%;">Description *</th>
+                    <th style="width:12%;">HSN/SAC</th>
+                    <th style="width:10%;">Qty *</th>
+                    <th style="width:14%;">Unit Price ({{ $sym }})</th>
+                    <th style="width:12%;text-align:right;">Total</th>
                     <th style="width:6%;"></th>
                 </tr>
                 </thead>
@@ -61,11 +71,12 @@
                         <select name="items[0][product_id]" class="bp-select bp-line-product">
                             <option value="">Custom item...</option>
                             @foreach($products as $p)
-                                <option value="{{ $p->id }}" data-price="{{ $p->selling_price }}" data-name="{{ $p->name }}">{{ $p->name }}</option>
+                                <option value="{{ $p->id }}" data-price="{{ $p->selling_price }}" data-name="{{ $p->name }}" data-hsn="{{ $p->hsn_sac }}">{{ $p->name }}</option>
                             @endforeach
                         </select>
                     </td>
                     <td><input type="text" name="items[0][description]" placeholder="Service or product description" class="bp-input bp-line-desc" required></td>
+                    <td><input type="text" name="items[0][hsn_sac]" maxlength="20" placeholder="HSN/SAC" class="bp-input bp-line-hsn"></td>
                     <td><input type="number" name="items[0][quantity]" value="1" min="1" class="bp-input bp-line-qty" required></td>
                     <td><input type="number" step="0.01" min="0" name="items[0][unit_price]" value="0.00" class="bp-input bp-line-price" required></td>
                     <td style="text-align:right;font-weight:700;">{{ $sym }}<span class="bp-line-total">0.00</span></td>
@@ -112,11 +123,12 @@
             <select name="items[__INDEX__][product_id]" class="bp-select bp-line-product">
                 <option value="">Custom item...</option>
                 @foreach($products as $p)
-                    <option value="{{ $p->id }}" data-price="{{ $p->selling_price }}" data-name="{{ $p->name }}">{{ $p->name }}</option>
+                    <option value="{{ $p->id }}" data-price="{{ $p->selling_price }}" data-name="{{ $p->name }}" data-hsn="{{ $p->hsn_sac }}">{{ $p->name }}</option>
                 @endforeach
             </select>
         </td>
         <td><input type="text" name="items[__INDEX__][description]" placeholder="Service or product description" class="bp-input bp-line-desc" required></td>
+        <td><input type="text" name="items[__INDEX__][hsn_sac]" maxlength="20" placeholder="HSN/SAC" class="bp-input bp-line-hsn"></td>
         <td><input type="number" name="items[__INDEX__][quantity]" value="1" min="1" class="bp-input bp-line-qty" required></td>
         <td><input type="number" step="0.01" min="0" name="items[__INDEX__][unit_price]" value="0.00" class="bp-input bp-line-price" required></td>
         <td style="text-align:right;font-weight:700;">{{ $sym }}<span class="bp-line-total">0.00</span></td>

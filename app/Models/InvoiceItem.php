@@ -11,8 +11,11 @@ class InvoiceItem extends Model
         'invoice_id',
         'product_id',
         'description',
+        'hsn_sac',
         'quantity',
         'unit_price',
+        'gst_rate',
+        'tax_amount',
         'total_price',
     ];
 
@@ -21,6 +24,8 @@ class InvoiceItem extends Model
         return [
             'quantity' => 'integer',
             'unit_price' => 'decimal:2',
+            'gst_rate' => 'decimal:2',
+            'tax_amount' => 'decimal:2',
             'total_price' => 'decimal:2',
         ];
     }

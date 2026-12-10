@@ -130,4 +130,64 @@
         </div>
     </div>
 </div>
+
+<div class="bp-grid bp-grid-2">
+    <!-- Account Verification & Active Sessions -->
+    <div class="bp-card">
+        <div class="bp-card-head">
+            <h2 class="bp-card-title">Verification &amp; Active Device Sessions</h2>
+            <span class="bp-badge {{ $user->is_verified ? 'bp-badge-emerald' : 'bp-badge-amber' }}">{{ $user->is_verified ? 'VERIFIED' : 'UNVERIFIED' }}</span>
+        </div>
+        <div class="bp-card-body">
+            @if(! $user->is_verified)
+                <form method="POST" action="{{ route('user.profile.verify') }}" style="margin-bottom:14px;">
+                    @csrf
+                    <button type="submit" class="bp-btn bp-btn-sm bp-btn-primary">Verify Account Now</button>
+                </form>
+            @endif
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;">
+                <strong style="font-size:13px;">Active Sessions ({{ ($sessions ?? collect())->count() }})</strong>
+                <form method="POST" action="{{ route('user.profile.logout-all') }}">
+                    @csrf
+                    <button type="submit" class="bp-btn bp-btn-sm bp-btn-outline">Log Out Other Devices</button>
+                </form>
+            </div>
+            @forelse(($sessions ?? collect()) as $s)
+                <div style="padding:8px 10px;border-radius:9px;background:var(--bp-surface-alt);border:1px solid var(--bp-border);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;font-size:12.5px;">
+                    <div>
+                        <div style="font-weight:700;">{{ $s->device }} @if($s->is_current)<span class="bp-badge bp-badge-emerald">Current</span>@endif</div>
+                        <div style="color:var(--bp-text-muted);">IP: {{ $s->ip_address ?: 'Local' }} · Active: {{ $s->last_active }}</div>
+                    </div>
+                </div>
+            @empty
+                <div style="font-size:12.5px;color:var(--bp-text-muted);">Session details tracked on database-backed logins.</div>
+            @endforelse
+        </div>
+    </div>
+
+    <!-- Login History & Privacy Shortcut -->
+    <div class="bp-card">
+        <div class="bp-card-head">
+            <h2 class="bp-card-title">Recent Login History &amp; Privacy</h2>
+            <a href="{{ route('user.activity') }}" class="bp-btn bp-btn-sm bp-btn-soft">Full History →</a>
+        </div>
+        <div class="bp-card-body">
+            @forelse(($loginHistory ?? collect())->take(5) as $lh)
+                <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--bp-border);font-size:12.5px;">
+                    <div>
+                        <span class="bp-badge {{ $lh->succeeded ? 'bp-badge-emerald' : 'bp-badge-rose' }}">{{ strtoupper($lh->event) }}</span>
+                        <span style="margin-left:6px;">{{ $lh->device_label }}</span>
+                    </div>
+                    <span style="color:var(--bp-text-muted);">{{ $lh->created_at?->format('M d, H:i') }}</span>
+                </div>
+            @empty
+                <div style="font-size:12.5px;color:var(--bp-text-muted);">No login events recorded yet.</div>
+            @endforelse
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;">
+                <a href="{{ route('user.profile.export-data') }}" class="bp-btn bp-btn-sm bp-btn-outline">Download Personal Data</a>
+                <a href="{{ route('user.settings') }}" class="bp-btn bp-btn-sm bp-btn-danger">Account Deletion &amp; Privacy</a>
+            </div>
+        </div>
+    </div>
+</div>
 @endsection

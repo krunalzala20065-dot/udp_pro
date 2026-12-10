@@ -37,7 +37,10 @@
                     <td><span class="bp-badge {{ $inv->status === 'paid' ? 'bp-badge-emerald' : ($inv->status === 'overdue' ? 'bp-badge-rose' : 'bp-badge-amber') }}">{{ strtoupper($inv->status) }}</span></td>
                     <td style="font-weight:700;">{{ $sym }}{{ number_format((float)$inv->total_amount, 2) }}</td>
                     <td>{{ $sym }}{{ number_format($inv->balanceDue(), 2) }}</td>
-                    <td style="text-align:right;">
+                    <td style="text-align:right;white-space:nowrap;">
+                        @if($inv->balanceDue() > 0 && $inv->status !== 'cancelled')
+                            <a href="{{ route('pay.show', $inv->ensurePaymentToken()) }}" class="bp-btn bp-btn-sm bp-btn-primary">Pay / UPI QR</a>
+                        @endif
                         <a href="{{ route('portal.lookup', ['invoice_number' => $inv->invoice_number, 'email' => $user->email]) }}" class="bp-btn bp-btn-sm bp-btn-soft">View</a>
                         <a href="{{ route('portal.invoice.pdf', ['invoice' => $inv->id, 'email' => $user->email]) }}" class="bp-btn bp-btn-sm bp-btn-emerald">Download PDF</a>
                     </td>

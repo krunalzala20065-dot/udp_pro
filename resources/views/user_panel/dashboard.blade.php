@@ -8,14 +8,19 @@
     <div style="display:flex;align-items:center;gap:16px;">
         <x-user-avatar :user="$user" :size="60" :font-size="20" />
         <div>
-            <div style="font-size:12px;text-transform:uppercase;letter-spacing:0.08em;opacity:0.8;font-weight:700;">Personal User Panel</div>
+            <div style="font-size:12px;text-transform:uppercase;letter-spacing:0.08em;opacity:0.8;font-weight:700;">{{ __('Personal User Panel') }}</div>
             <h1 style="margin:2px 0 4px;font-size:24px;font-weight:800;">Welcome back, {{ $user->name }}!</h1>
-            <div style="font-size:13px;opacity:0.85;">{{ $user->email }} · {{ $customer?->segment ? strtoupper($customer->segment).' Member' : 'Customer Member' }}</div>
+            <div style="font-size:13px;opacity:0.9;">
+                {{ $user->email }} ·
+                {{ $customer?->segment ? strtoupper($customer->segment).' Member' : 'Customer Member' }} ·
+                {!! $user->is_verified ? '<span style="background:rgba(255,255,255,0.22);padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;">✓ Verified Account</span>' : '<span style="background:rgba(255,255,255,0.16);padding:2px 8px;border-radius:999px;font-size:11px;">Unverified</span>' !!}
+            </div>
         </div>
     </div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;">
-        <a href="{{ route('user.shop') }}" class="bp-btn bp-btn-emerald">+ Place New Order</a>
-        <a href="{{ route('user.profile') }}" class="bp-btn bp-btn-outline" style="background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.28);color:#fff;">Edit Avatar & Security</a>
+        <a href="{{ route('user.shop') }}" class="bp-btn bp-btn-outline" style="background:#ffffff;color:#065f46;border-color:#ffffff;">{{ __('+ Place New Order') }}</a>
+        <a href="{{ route('user.inquiries') }}" class="bp-btn bp-btn-outline" style="background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.28);color:#fff;">{{ __('Submit Inquiry') }}</a>
+        <a href="{{ route('user.profile') }}" class="bp-btn bp-btn-outline" style="background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.28);color:#fff;">{{ __('Account & Security') }}</a>
     </div>
 </div>
 
@@ -88,7 +93,7 @@
         </div>
         <div class="bp-table-wrap">
             <table class="bp-table">
-                <thead><tr><th>Invoice #</th><th>Date</th><th>Status</th><th style="text-align:right;">Total</th></tr></thead>
+                <thead><tr><th>Invoice #</th><th>Date</th><th>Status</th><th style="text-align:right;">Total</th><th style="text-align:right;">Action</th></tr></thead>
                 <tbody>
                 @forelse($recentInvoices as $inv)
                     <tr>
@@ -96,9 +101,16 @@
                         <td>{{ $inv->issue_date?->format('M d, Y') }}</td>
                         <td><span class="bp-badge {{ $inv->status === 'paid' ? 'bp-badge-emerald' : 'bp-badge-amber' }}">{{ strtoupper($inv->status) }}</span></td>
                         <td style="text-align:right;font-weight:700;">{{ $sym }}{{ number_format((float)$inv->total_amount, 2) }}</td>
+                        <td style="text-align:right;white-space:nowrap;">
+                            @if($inv->balanceDue() > 0 && $inv->status !== 'cancelled')
+                                <a href="{{ route('pay.show', $inv->ensurePaymentToken()) }}" class="bp-btn bp-btn-sm bp-btn-primary">Pay UPI</a>
+                            @else
+                                <a href="{{ route('portal.invoice.pdf', ['invoice' => $inv->id, 'email' => $user->email]) }}" class="bp-btn bp-btn-sm bp-btn-soft">PDF</a>
+                            @endif
+                        </td>
                     </tr>
                 @empty
-                    <tr><td colspan="4" style="text-align:center;padding:24px;color:var(--bp-text-muted);">No orders placed yet. <a href="{{ route('user.shop') }}">Browse Catalog →</a></td></tr>
+                    <tr><td colspan="5" style="text-align:center;padding:24px;color:var(--bp-text-muted);">No orders placed yet. <a href="{{ route('user.shop') }}">Browse Catalog →</a></td></tr>
                 @endforelse
                 </tbody>
             </table>
@@ -116,9 +128,9 @@
                 <tbody>
                 @forelse($tickets as $t)
                     <tr>
-                        <td style="font-weight:700;">{{ $t->ticket_number }}</td>
+                        <td style="font-weight:700;"><a href="{{ route('user.tickets.show', $t) }}">{{ $t->ticket_number }}</a></td>
                         <td>{{ $t->subject }}</td>
-                        <td><span class="bp-badge {{ $t->status === 'resolved' ? 'bp-badge-emerald' : 'bp-badge-indigo' }}">{{ strtoupper($t->status) }}</span></td>
+                        <td><span class="bp-badge {{ in_array($t->status, ['resolved','closed']) ? 'bp-badge-emerald' : 'bp-badge-indigo' }}">{{ strtoupper($t->status) }}</span></td>
                     </tr>
                 @empty
                     <tr><td colspan="3" style="text-align:center;padding:24px;color:var(--bp-text-muted);">No support tickets submitted.</td></tr>
@@ -127,5 +139,24 @@
             </table>
         </div>
     </div>
+</div>
+
+<div class="bp-grid bp-grid-4" style="margin-top:20px;">
+    <a href="{{ route('user.inquiries') }}" class="bp-kpi" style="text-decoration:none;">
+        <div><div class="bp-kpi-label">Inquiries</div><div style="font-weight:800;font-size:16px;">{{ $inquiriesCount ?? 0 }} Total</div><div class="bp-kpi-sub">Product &amp; pricing inquiries</div></div>
+        <div class="bp-kpi-icon" style="background:var(--bp-emerald-soft);color:var(--bp-primary);">📩</div>
+    </a>
+    <a href="{{ route('user.downloads') }}" class="bp-kpi" style="text-decoration:none;">
+        <div><div class="bp-kpi-label">Download Center</div><div style="font-weight:800;font-size:16px;">PDFs &amp; Data</div><div class="bp-kpi-sub">Invoices, guides &amp; JSON</div></div>
+        <div class="bp-kpi-icon" style="background:var(--bp-sky-soft);color:var(--bp-sky);">📥</div>
+    </a>
+    <a href="{{ route('user.shop', ['favorites_only' => 1]) }}" class="bp-kpi" style="text-decoration:none;">
+        <div><div class="bp-kpi-label">Saved Favorites</div><div style="font-weight:800;font-size:16px;">{{ $favoritesCount ?? 0 }} Items</div><div class="bp-kpi-sub">Saved products in shop</div></div>
+        <div class="bp-kpi-icon" style="background:var(--bp-amber-soft);color:var(--bp-amber);">❤️</div>
+    </a>
+    <a href="{{ route('user.whats-new') }}" class="bp-kpi" style="text-decoration:none;">
+        <div><div class="bp-kpi-label">What's New</div><div style="font-weight:800;font-size:16px;">v{{ $profile->app_version ?? '2.0.0' }}</div><div class="bp-kpi-sub">Release notes &amp; updates</div></div>
+        <div class="bp-kpi-icon" style="background:var(--bp-emerald-soft);color:var(--bp-primary);">✨</div>
+    </a>
 </div>
 @endsection

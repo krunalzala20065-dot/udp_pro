@@ -9,6 +9,8 @@ use App\Services\QueryFilterService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -34,8 +36,12 @@ class ProductController extends Controller
             $query->where('status', $status);
         }
 
+        if ($type = $request->query('type')) {
+            $query->where('type', $type);
+        }
+
         if ($request->query('filter') === 'low_stock') {
-            $query->where('status', 'active')->whereColumn('stock_quantity', '<=', 'low_stock_threshold');
+            $query->where('status', 'active')->where('type', 'product')->whereColumn('stock_quantity', '<=', 'low_stock_threshold');
         }
 
         QueryFilterService::applySort(
@@ -64,7 +70,7 @@ class ProductController extends Controller
     public function create(): View
     {
         return view('products.form', [
-            'product' => new Product(['status' => 'active', 'unit' => 'pcs', 'low_stock_threshold' => 10]),
+            'product' => new Product(['status' => 'active', 'type' => 'product', 'unit' => 'pcs', 'low_stock_threshold' => 10]),
         ]);
     }
 
@@ -72,16 +78,26 @@ class ProductController extends Controller
     {
         $data = $request->validate([
             'sku' => ['required', 'string', 'max:60', 'unique:products,sku'],
+            'type' => ['nullable', Rule::in(['product', 'service'])],
             'name' => ['required', 'string', 'max:150'],
             'category' => ['required', 'string', 'max:80'],
+            'hsn_sac' => ['nullable', 'string', 'max:20'],
             'description' => ['nullable', 'string', 'max:2000'],
             'unit' => ['required', 'string', 'max:20'],
             'cost_price' => ['required', 'numeric', 'min:0'],
             'selling_price' => ['required', 'numeric', 'min:0'],
+            'gst_rate' => ['nullable', 'numeric', 'min:0', 'max:50'],
             'stock_quantity' => ['required', 'integer', 'min:0'],
             'low_stock_threshold' => ['required', 'integer', 'min:0'],
             'status' => ['required', Rule::in(['active', 'discontinued'])],
+            'image_file' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:3072'],
         ]);
+
+        $data['type'] = $data['type'] ?? 'product';
+        unset($data['image_file']);
+        if ($imagePath = $this->handleImageUpload($request)) {
+            $data['image_path'] = $imagePath;
+        }
 
         DB::transaction(function () use ($data) {
             $product = Product::create($data);
@@ -114,15 +130,28 @@ class ProductController extends Controller
     {
         $data = $request->validate([
             'sku' => ['required', 'string', 'max:60', Rule::unique('products', 'sku')->ignore($product->id)],
+            'type' => ['nullable', Rule::in(['product', 'service'])],
             'name' => ['required', 'string', 'max:150'],
             'category' => ['required', 'string', 'max:80'],
+            'hsn_sac' => ['nullable', 'string', 'max:20'],
             'description' => ['nullable', 'string', 'max:2000'],
             'unit' => ['required', 'string', 'max:20'],
             'cost_price' => ['required', 'numeric', 'min:0'],
             'selling_price' => ['required', 'numeric', 'min:0'],
+            'gst_rate' => ['nullable', 'numeric', 'min:0', 'max:50'],
             'low_stock_threshold' => ['required', 'integer', 'min:0'],
             'status' => ['required', Rule::in(['active', 'discontinued'])],
+            'image_file' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:3072'],
+            'remove_image' => ['nullable', 'boolean'],
         ]);
+
+        unset($data['image_file'], $data['remove_image']);
+        if ($request->boolean('remove_image') && ! $request->hasFile('image_file')) {
+            $this->deleteStoredImage($product->image_path);
+            $data['image_path'] = null;
+        } elseif ($imagePath = $this->handleImageUpload($request, $product)) {
+            $data['image_path'] = $imagePath;
+        }
 
         $product->update($data);
         ActivityLog::record('inventory', 'updated', "Updated product {$product->name} ({$product->sku}).");
@@ -176,9 +205,38 @@ class ProductController extends Controller
         }
 
         $sku = $product->sku;
+        $this->deleteStoredImage($product->image_path);
         $product->delete();
         ActivityLog::record('inventory', 'deleted', "Deleted product {$sku}.");
 
         return redirect()->route('products.index')->with('success', 'Product removed.');
+    }
+
+    private function handleImageUpload(Request $request, ?Product $existing = null): ?string
+    {
+        if (! $request->hasFile('image_file')) {
+            return null;
+        }
+
+        $dir = public_path('uploads/products');
+        File::ensureDirectoryExists($dir);
+
+        if ($existing?->image_path) {
+            $this->deleteStoredImage($existing->image_path);
+        }
+
+        $file = $request->file('image_file');
+        $ext = strtolower($file->getClientOriginalExtension() ?: 'png');
+        $name = 'prod_'.date('YmdHis').'_'.Str::lower(Str::random(6)).'.'.$ext;
+        $file->move($dir, $name);
+
+        return 'uploads/products/'.$name;
+    }
+
+    private function deleteStoredImage(?string $path): void
+    {
+        if ($path && File::exists(public_path($path))) {
+            File::delete(public_path($path));
+        }
     }
 }

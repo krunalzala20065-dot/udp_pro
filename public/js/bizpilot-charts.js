@@ -8,8 +8,8 @@ window.BizPilotCharts = (function () {
 
         const nameA = opts.nameA || 'Revenue';
         const nameB = opts.nameB || 'Expenses';
-        const colorA = opts.colorA || '#4f46e5';
-        const colorB = opts.colorB || '#10b981';
+        const colorA = opts.colorA || '#059669';
+        const colorB = opts.colorB || '#0d9488';
         const prefix = opts.prefix || '₹';
 
         const width = Math.max(340, el.clientWidth || 560);

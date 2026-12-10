@@ -17,8 +17,15 @@
                 <option value="{{ $cat }}" @selected(request('category') === $cat)>{{ $cat }}</option>
             @endforeach
         </select>
+        <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:0 6px;">
+            <input type="checkbox" name="favorites_only" value="1" @checked(request()->boolean('favorites_only'))> Saved Only
+        </label>
         <button type="submit" class="bp-btn bp-btn-outline">Filter</button>
     </form>
+
+@foreach($products as $p)
+    <form id="bpFavForm-{{ $p->id }}" method="POST" action="{{ route('user.favorites.toggle', $p) }}" style="display:none;">@csrf</form>
+@endforeach
 </div>
 
 @if($activeCoupons->isNotEmpty())
@@ -51,10 +58,21 @@
                     <thead><tr><th>Product / Service</th><th>Category</th><th>Stock</th><th>Unit Price</th><th style="width:105px;">Qty</th></tr></thead>
                     <tbody>
                     @forelse($products as $p)
+                        @php $isFav = in_array($p->id, $favoriteIds ?? [], true); @endphp
                         <tr>
                             <td>
-                                <div style="font-weight:700;">{{ $p->name }}</div>
-                                <div style="font-size:12px;color:var(--bp-text-muted);">{{ $p->sku }} · {{ $p->description }}</div>
+                                <div style="display:flex;align-items:center;gap:10px;">
+                                    <button type="submit" form="bpFavForm-{{ $p->id }}" class="bp-btn bp-btn-sm bp-btn-outline" style="padding:3px 8px;" title="{{ $isFav ? 'Remove from Saved' : 'Save Favorite' }}">{{ $isFav ? '❤️' : '🤍' }}</button>
+                                    @if($p->imageUrl())
+                                        <img src="{{ $p->imageUrl() }}" alt="{{ $p->name }}" style="width:52px;height:52px;border-radius:12px;object-fit:cover;border:1px solid var(--bp-border);flex-shrink:0;">
+                                    @else
+                                        <span style="width:52px;height:52px;border-radius:12px;background:var(--bp-emerald-soft);color:var(--bp-primary);display:inline-flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;">{{ $p->type === 'service' ? '⚡' : '📦' }}</span>
+                                    @endif
+                                    <div>
+                                        <div style="font-weight:700;">{{ $p->name }}</div>
+                                        <div style="font-size:12px;color:var(--bp-text-muted);">{{ $p->sku }} · {{ $p->description }}</div>
+                                    </div>
+                                </div>
                             </td>
                             <td><span class="bp-badge bp-badge-slate">{{ $p->category }}</span></td>
                             <td><span class="bp-badge bp-badge-emerald">{{ $p->stock_quantity }} {{ $p->unit }}</span></td>
@@ -125,6 +143,10 @@
         </div>
     </div>
 </form>
+
+@foreach($products as $p)
+    <form id="bpFavForm-{{ $p->id }}" method="POST" action="{{ route('user.favorites.toggle', $p) }}" style="display:none;">@csrf</form>
+@endforeach
 
 <script>
 document.addEventListener('DOMContentLoaded', () => {

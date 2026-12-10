@@ -2,19 +2,27 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToBusiness;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Product extends Model
 {
+    use BelongsToBusiness;
+
     protected $fillable = [
+        'business_id',
         'sku',
+        'type',
         'name',
         'category',
+        'hsn_sac',
         'description',
+        'image_path',
         'unit',
         'cost_price',
         'selling_price',
+        'gst_rate',
         'stock_quantity',
         'low_stock_threshold',
         'status',
@@ -25,9 +33,15 @@ class Product extends Model
         return [
             'cost_price' => 'decimal:2',
             'selling_price' => 'decimal:2',
+            'gst_rate' => 'decimal:2',
             'stock_quantity' => 'integer',
             'low_stock_threshold' => 'integer',
         ];
+    }
+
+    public function imageUrl(): ?string
+    {
+        return $this->image_path ? asset($this->image_path) : null;
     }
 
     public function isLowStock(): bool

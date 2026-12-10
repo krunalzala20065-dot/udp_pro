@@ -11,6 +11,7 @@
     </div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;">
         <button type="button" data-modal-open="bpPaymentModal" class="bp-btn bp-btn-emerald">+ Record Payment</button>
+        <button type="button" data-modal-open="bpIncomeModal" class="bp-btn bp-btn-soft">+ Log Income</button>
         <button type="button" data-modal-open="bpExpenseModal" class="bp-btn bp-btn-primary">+ Log Expense</button>
     </div>
 </div>
@@ -225,6 +226,94 @@
             <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:4px;">
                 <button type="button" data-modal-close class="bp-btn bp-btn-outline">Cancel</button>
                 <button type="submit" class="bp-btn bp-btn-primary">Record Expense</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Other Income Ledger -->
+<div class="bp-card" style="margin-top:20px;">
+    <div class="bp-card-head">
+        <h2 class="bp-card-title">Other Business Income (Consulting, Services & Miscellaneous)</h2>
+        <span class="bp-badge bp-badge-emerald">Total: {{ $sym }}{{ number_format($otherIncome ?? 0, 2) }}</span>
+    </div>
+    <div class="bp-table-wrap">
+        <table class="bp-table">
+            <thead><tr><th>Income</th><th>Category</th><th>Source</th><th>Date</th><th style="text-align:right;">Amount</th><th></th></tr></thead>
+            <tbody>
+            @forelse(($incomes ?? collect()) as $inc)
+                <tr>
+                    <td>
+                        <div style="font-weight:600;">{{ $inc->title }}</div>
+                        <div style="font-size:12px;color:var(--bp-text-muted);">{{ $inc->income_number }} · {{ str_replace('_', ' ', $inc->payment_method) }}</div>
+                    </td>
+                    <td><span class="bp-badge bp-badge-indigo">{{ $inc->category }}</span></td>
+                    <td>{{ $inc->source ?: 'Client' }}</td>
+                    <td>{{ $inc->income_date?->format('M d, Y') }}</td>
+                    <td style="text-align:right;font-weight:700;color:var(--bp-emerald);">{{ $sym }}{{ number_format((float)$inc->amount, 2) }}</td>
+                    <td style="text-align:right;">
+                        @if(auth()->user()->hasRole('admin', 'manager'))
+                            <form method="POST" action="{{ route('finance.incomes.destroy', $inc) }}" onsubmit="return confirm('Delete income entry?')">
+                                @csrf @method('DELETE')
+                                <button type="submit" class="bp-btn bp-btn-sm bp-btn-outline" style="color:var(--bp-rose);">×</button>
+                            </form>
+                        @endif
+                    </td>
+                </tr>
+            @empty
+                <tr><td colspan="6" style="text-align:center;padding:24px;color:var(--bp-text-muted);">No additional income entries logged yet.</td></tr>
+            @endforelse
+            </tbody>
+        </table>
+    </div>
+    @if(method_exists($incomes ?? null, 'links')) {{ $incomes->links() }} @endif
+</div>
+
+<!-- Log Income Modal -->
+<div id="bpIncomeModal" class="bp-modal-backdrop">
+    <div class="bp-modal">
+        <div class="bp-card-head">
+            <h2 class="bp-card-title">Log Business Income</h2>
+            <button type="button" data-modal-close style="background:none;border:none;font-size:20px;cursor:pointer;">×</button>
+        </div>
+        <form method="POST" action="{{ route('finance.incomes.store') }}" class="bp-card-body" style="display:flex;flex-direction:column;gap:12px;">
+            @csrf
+            <div class="bp-field"><label class="bp-label">Income Title *</label><input type="text" name="title" placeholder="e.g. ERP Implementation Retainer" class="bp-input" required></div>
+            <div class="bp-form-grid">
+                <div class="bp-field">
+                    <label class="bp-label">Category *</label>
+                    <select name="category" class="bp-select">
+                        @foreach(\App\Models\Income::CATEGORIES as $cat)
+                            <option value="{{ $cat }}">{{ ucfirst($cat) }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="bp-field"><label class="bp-label">Source / Client</label><input type="text" name="source" class="bp-input"></div>
+            </div>
+            <div class="bp-form-grid">
+                <div class="bp-field"><label class="bp-label">Amount ({{ $sym }}) *</label><input type="number" step="0.01" min="0.01" name="amount" class="bp-input" required></div>
+                <div class="bp-field"><label class="bp-label">Date *</label><input type="date" name="income_date" value="{{ date('Y-m-d') }}" class="bp-input" required></div>
+            </div>
+            <div class="bp-form-grid">
+                <div class="bp-field">
+                    <label class="bp-label">Payment Method *</label>
+                    <select name="payment_method" class="bp-select">
+                        @foreach(\App\Models\Payment::METHODS as $m)
+                            <option value="{{ $m }}">{{ strtoupper(str_replace('_', ' ', $m)) }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="bp-field">
+                    <label class="bp-label">Status *</label>
+                    <select name="status" class="bp-select">
+                        <option value="received">Received</option>
+                        <option value="pending">Pending</option>
+                    </select>
+                </div>
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:4px;">
+                <button type="button" data-modal-close class="bp-btn bp-btn-outline">Cancel</button>
+                <button type="submit" class="bp-btn bp-btn-emerald">Record Income</button>
             </div>
         </form>
     </div>

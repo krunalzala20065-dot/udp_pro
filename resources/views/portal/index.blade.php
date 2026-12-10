@@ -148,8 +148,17 @@
                         @forelse($products as $p)
                             <tr>
                                 <td>
-                                    <div style="font-weight:700;">{{ $p->name }}</div>
-                                    <div style="font-size:12px;color:var(--bp-text-muted);">{{ $p->sku }} · {{ $p->description }}</div>
+                                    <div style="display:flex;align-items:center;gap:10px;">
+                                        @if($p->imageUrl())
+                                            <img src="{{ $p->imageUrl() }}" alt="{{ $p->name }}" style="width:52px;height:52px;border-radius:12px;object-fit:cover;border:1px solid var(--bp-border);flex-shrink:0;">
+                                        @else
+                                            <span style="width:52px;height:52px;border-radius:12px;background:var(--bp-emerald-soft);color:var(--bp-primary);display:inline-flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;">{{ $p->type === 'service' ? '⚡' : '📦' }}</span>
+                                        @endif
+                                        <div>
+                                            <div style="font-weight:700;">{{ $p->name }}</div>
+                                            <div style="font-size:12px;color:var(--bp-text-muted);">{{ $p->sku }} · {{ $p->description }}</div>
+                                        </div>
+                                    </div>
                                 </td>
                                 <td><span class="bp-badge bp-badge-slate">{{ $p->category }}</span></td>
                                 <td><span class="bp-badge bp-badge-emerald">{{ $p->stock_quantity }} {{ $p->unit }}</span></td>

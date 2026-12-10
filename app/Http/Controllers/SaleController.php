@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\CustomerUpdateMail;
 use App\Models\ActivityLog;
 use App\Models\BusinessProfile;
 use App\Models\Customer;
@@ -11,6 +12,8 @@ use App\Models\Product;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\StockMovement;
+use App\Services\GstCalculatorService;
+use App\Services\MessagingService;
 use App\Services\QueryFilterService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -115,6 +118,9 @@ class SaleController extends Controller
             $taxAmount = round($taxable * ($taxRate / 100), 2);
             $total = round($taxable + $taxAmount, 2);
 
+            $customer = Customer::find($data['customer_id']);
+            $gst = GstCalculatorService::splitTax($taxAmount, BusinessProfile::current(), $customer);
+
             $sale = Sale::create([
                 'sale_number' => 'SAL-'.date('Y').'-'.strtoupper(Str::random(5)),
                 'customer_id' => $data['customer_id'],
@@ -124,6 +130,11 @@ class SaleController extends Controller
                 'subtotal' => $subtotal,
                 'tax_rate' => $taxRate,
                 'tax_amount' => $taxAmount,
+                'gst_type' => $gst['gst_type'],
+                'cgst_amount' => $gst['cgst_amount'],
+                'sgst_amount' => $gst['sgst_amount'],
+                'igst_amount' => $gst['igst_amount'],
+                'place_of_supply' => $gst['place_of_supply'],
                 'discount_amount' => $discount,
                 'total_amount' => $total,
                 'notes' => $data['notes'] ?? null,
@@ -140,6 +151,7 @@ class SaleController extends Controller
                     'sale_id' => $sale->id,
                     'product_id' => $product->id,
                     'product_name' => $product->name,
+                    'hsn_sac' => $product->hsn_sac,
                     'quantity' => $item['quantity'],
                     'unit_price' => $item['unit_price'],
                     'total_price' => $item['total_price'],
@@ -165,6 +177,43 @@ class SaleController extends Controller
 
             return $sale;
         });
+
+        $sale->load(['customer', 'invoice']);
+        $cust = $sale->customer ?: ($sale->customer_id ? Customer::withoutGlobalScope('business')->find($sale->customer_id) : null);
+        $profile = BusinessProfile::current();
+        $sym = $profile->currency_symbol ?: '₹';
+        $payUrl = $sale->invoice ? route('pay.show', $sale->invoice->ensurePaymentToken()) : route('portal.index');
+        $emailMsg = "Your sales order {$sale->sale_number} with {$profile->business_name} has been confirmed.\nOrder Total: {$sym}".number_format((float) $sale->total_amount, 2);
+        if ($sale->invoice) {
+            $emailMsg .= "\nInvoice: {$sale->invoice->invoice_number}";
+        }
+        MessagingService::dispatchEmailEvent(
+            'orders',
+            $cust?->email,
+            new CustomerUpdateMail(
+                "Order Confirmed ({$sale->sale_number}) · {$profile->business_name}",
+                "Order {$sale->sale_number}",
+                $cust?->name ?: 'Customer',
+                $emailMsg,
+                $sale->invoice ? 'View Invoice & Pay Online' : 'Open Customer Portal',
+                $payUrl,
+                $profile
+            ),
+            "Order confirmation email ({$sale->sale_number})",
+            $profile
+        );
+        $waMsg = "Order Confirmed ({$sale->sale_number}) with {$profile->business_name}\nTotal: {$sym}".number_format((float) $sale->total_amount, 2);
+        if ($sale->invoice) {
+            $waMsg .= "\nInvoice {$sale->invoice->invoice_number} · Pay: ".route('pay.show', $sale->invoice->ensurePaymentToken());
+        }
+        MessagingService::dispatchWhatsAppEvent(
+            'orders',
+            $cust?->phone,
+            $waMsg,
+            $cust?->email,
+            $sale->customer_id,
+            $profile
+        );
 
         return redirect()->route('sales.show', $sale)->with('success', "Sales order {$sale->sale_number} created.");
     }
@@ -250,6 +299,11 @@ class SaleController extends Controller
             'subtotal' => $sale->subtotal,
             'tax_rate' => $sale->tax_rate,
             'tax_amount' => $sale->tax_amount,
+            'gst_type' => $sale->gst_type ?? 'intra_state',
+            'cgst_amount' => $sale->cgst_amount ?? 0,
+            'sgst_amount' => $sale->sgst_amount ?? 0,
+            'igst_amount' => $sale->igst_amount ?? 0,
+            'place_of_supply' => $sale->place_of_supply,
             'discount_amount' => $sale->discount_amount,
             'total_amount' => $sale->total_amount,
             'paid_amount' => 0,
@@ -257,12 +311,16 @@ class SaleController extends Controller
         ]);
 
         foreach ($sale->items as $item) {
+            $lineTax = round((float) $item->total_price * ((float) $sale->tax_rate / 100), 2);
             InvoiceItem::create([
                 'invoice_id' => $invoice->id,
                 'product_id' => $item->product_id,
                 'description' => $item->product_name,
+                'hsn_sac' => $item->hsn_sac ?: $item->product?->hsn_sac,
                 'quantity' => $item->quantity,
                 'unit_price' => $item->unit_price,
+                'gst_rate' => $sale->tax_rate,
+                'tax_amount' => $lineTax,
                 'total_price' => $item->total_price,
             ]);
         }

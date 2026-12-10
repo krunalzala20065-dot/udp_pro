@@ -19,7 +19,7 @@ class PdfInvoiceService
     public function generateInvoicePdf(Invoice $invoice): string
     {
         $invoice->loadMissing(['customer', 'items', 'payments']);
-        $profile = BusinessProfile::current();
+        $profile = ($invoice->business_id ? BusinessProfile::find($invoice->business_id) : null) ?? BusinessProfile::current();
         $currency = $profile->currency_symbol ?: '₹';
         if ($currency === '₹') {
             $currency = 'Rs. ';
@@ -37,44 +37,54 @@ class PdfInvoiceService
         $this->drawRect(0, $this->pageHeight - 96, $this->pageWidth, 4, [0.310, 0.275, 0.898]);
 
         // Business Name & Tagline
-        $this->drawText(40, $this->pageHeight - 40, $profile->business_name ?: 'BizPilot Technologies', 18, true, [1, 1, 1]);
-        $this->drawText(40, $this->pageHeight - 58, $profile->tagline ?: 'AI-Powered Business Operations Platform', 9, false, [0.78, 0.82, 0.90]);
-        $contactLine = collect([$profile->email, $profile->phone, $profile->tax_id ? 'Tax ID: '.$profile->tax_id : null])
-            ->filter()->implode('  |  ');
+        $this->drawText(40, $this->pageHeight - 36, $profile->business_name ?: 'BizPilot Technologies', 18, true, [1, 1, 1]);
+        $this->drawText(40, $this->pageHeight - 54, $profile->tagline ?: 'AI-Powered Business Operations Platform', 9, false, [0.78, 0.82, 0.90]);
+        $bizState = $profile->state ? $profile->state.($profile->state_code ? ' ('.$profile->state_code.')' : '') : null;
+        $contactLine = collect([
+            $profile->tax_id ? 'GSTIN: '.$profile->tax_id : null,
+            $bizState ? 'State: '.$bizState : null,
+            $profile->email,
+            $profile->phone,
+        ])->filter()->implode('  |  ');
         if ($contactLine !== '') {
-            $this->drawText(40, $this->pageHeight - 74, $contactLine, 8, false, [0.65, 0.70, 0.80]);
+            $this->drawText(40, $this->pageHeight - 72, $this->truncate($contactLine, 84), 8, false, [0.65, 0.70, 0.80]);
         }
 
-        // INVOICE badge on right
-        $this->drawTextRight($this->pageWidth - 40, $this->pageHeight - 42, 'INVOICE', 22, true, [1, 1, 1]);
-        $this->drawTextRight($this->pageWidth - 40, $this->pageHeight - 62, '#'.$invoice->invoice_number, 11, true, [0.65, 0.71, 0.99]);
-        $this->drawTextRight($this->pageWidth - 40, $this->pageHeight - 78, 'Status: '.strtoupper($invoice->status), 9, true, [0.95, 0.96, 1.0]);
+        // TAX INVOICE badge on right
+        $this->drawTextRight($this->pageWidth - 40, $this->pageHeight - 38, 'TAX INVOICE', 18, true, [1, 1, 1]);
+        $this->drawTextRight($this->pageWidth - 40, $this->pageHeight - 58, '#'.$invoice->invoice_number, 11, true, [0.65, 0.71, 0.99]);
+        $this->drawTextRight($this->pageWidth - 40, $this->pageHeight - 75, 'Status: '.strtoupper($invoice->status), 9, true, [0.95, 0.96, 1.0]);
 
-        $y = $this->pageHeight - 130;
+        $y = $this->pageHeight - 126;
 
         // Bill To & Invoice Metadata Cards
-        $this->drawRect(40, $y - 82, 250, 82, [0.973, 0.980, 0.988], [0.886, 0.910, 0.941]);
-        $this->drawRect(305, $y - 82, 250, 82, [0.973, 0.980, 0.988], [0.886, 0.910, 0.941]);
+        $this->drawRect(40, $y - 90, 250, 90, [0.973, 0.980, 0.988], [0.886, 0.910, 0.941]);
+        $this->drawRect(305, $y - 90, 250, 90, [0.973, 0.980, 0.988], [0.886, 0.910, 0.941]);
 
-        $this->drawText(52, $y - 18, 'BILL TO', 8, true, [0.39, 0.45, 0.55]);
+        $this->drawText(52, $y - 16, 'BILL TO', 8, true, [0.39, 0.45, 0.55]);
         $customer = $invoice->customer;
-        $this->drawText(52, $y - 34, $customer?->name ?? 'Customer', 11, true, [0.06, 0.09, 0.16]);
-        $this->drawText(52, $y - 48, $customer?->company ?: ($customer?->email ?? ''), 9, false, [0.28, 0.33, 0.41]);
-        $addr = collect([$customer?->address, $customer?->city, $customer?->country])->filter()->implode(', ');
-        $this->drawText(52, $y - 61, $this->truncate($addr ?: ($customer?->phone ?? ''), 42), 8.5, false, [0.39, 0.45, 0.55]);
-        if ($customer?->email && $customer?->company) {
-            $this->drawText(52, $y - 74, $customer->email, 8.5, false, [0.39, 0.45, 0.55]);
+        $this->drawText(52, $y - 32, $customer?->name ?? 'Customer', 11, true, [0.06, 0.09, 0.16]);
+        $this->drawText(52, $y - 46, $customer?->company ?: ($customer?->email ?? ''), 9, false, [0.28, 0.33, 0.41]);
+        $addr = collect([$customer?->address, $customer?->city, $customer?->state, $customer?->country])->filter()->implode(', ');
+        $this->drawText(52, $y - 59, $this->truncate($addr ?: ($customer?->phone ?? ''), 42), 8.5, false, [0.39, 0.45, 0.55]);
+        $custGst = $customer?->gstin ? 'GSTIN: '.$customer->gstin : ($customer?->email ?? '');
+        if ($custGst !== '') {
+            $this->drawText(52, $y - 74, $this->truncate($custGst, 42), 8.5, true, [0.28, 0.33, 0.41]);
         }
 
-        $this->drawText(317, $y - 18, 'INVOICE DETAILS', 8, true, [0.39, 0.45, 0.55]);
-        $this->drawText(317, $y - 35, 'Issue Date:', 9, false, [0.39, 0.45, 0.55]);
-        $this->drawTextRight(543, $y - 35, $invoice->issue_date?->format('M d, Y') ?? '-', 9, true, [0.06, 0.09, 0.16]);
-        $this->drawText(317, $y - 50, 'Due Date:', 9, false, [0.39, 0.45, 0.55]);
-        $this->drawTextRight(543, $y - 50, $invoice->due_date?->format('M d, Y') ?? '-', 9, true, [0.06, 0.09, 0.16]);
-        $this->drawText(317, $y - 65, 'Balance Due:', 9, false, [0.39, 0.45, 0.55]);
-        $this->drawTextRight(543, $y - 65, $currency.number_format($invoice->balanceDue(), 2), 10, true, [0.31, 0.27, 0.90]);
+        $this->drawText(317, $y - 16, 'INVOICE & GST DETAILS', 8, true, [0.39, 0.45, 0.55]);
+        $this->drawText(317, $y - 32, 'Issue / Due:', 8.5, false, [0.39, 0.45, 0.55]);
+        $this->drawTextRight(543, $y - 32, ($invoice->issue_date?->format('d M Y') ?? '-').' / '.($invoice->due_date?->format('d M Y') ?? '-'), 8.5, true, [0.06, 0.09, 0.16]);
+        $this->drawText(317, $y - 47, 'Place of Supply:', 8.5, false, [0.39, 0.45, 0.55]);
+        $supplyText = $invoice->place_of_supply ?: ($customer?->state ?: ($profile->state ?: 'Local'));
+        $this->drawTextRight(543, $y - 47, $this->truncate($supplyText, 24), 8.5, true, [0.06, 0.09, 0.16]);
+        $this->drawText(317, $y - 62, 'GST Type:', 8.5, false, [0.39, 0.45, 0.55]);
+        $gstLabel = $invoice->gst_type === 'inter_state' ? 'IGST (Inter-State)' : ($invoice->gst_type === 'none' ? 'Zero Tax' : 'CGST + SGST (Intra)');
+        $this->drawTextRight(543, $y - 62, $gstLabel, 8.5, true, [0.06, 0.09, 0.16]);
+        $this->drawText(317, $y - 77, 'Balance Due:', 8.5, false, [0.39, 0.45, 0.55]);
+        $this->drawTextRight(543, $y - 77, $currency.number_format($invoice->balanceDue(), 2), 9.5, true, [0.31, 0.27, 0.90]);
 
-        $y -= 108;
+        $y -= 114;
 
         // Table Header
         $this->drawTableHeader($y);
@@ -83,7 +93,7 @@ class PdfInvoiceService
         // Table Rows
         $rowIndex = 0;
         foreach ($invoice->items as $item) {
-            if ($y < 140) {
+            if ($y < 150) {
                 $this->pages[] = $this->currentStream;
                 $this->startNewPage();
                 $y = $this->pageHeight - 60;
@@ -95,17 +105,18 @@ class PdfInvoiceService
                 $this->drawRect(40, $y - 18, 515, 22, [0.976, 0.980, 0.988]);
             }
 
-            $this->drawText(50, $y - 11, $this->truncate((string) $item->description, 54), 9.5, false, [0.12, 0.16, 0.23]);
-            $this->drawTextRight(375, $y - 11, (string) $item->quantity, 9.5, false, [0.28, 0.33, 0.41]);
-            $this->drawTextRight(460, $y - 11, $currency.number_format((float) $item->unit_price, 2), 9.5, false, [0.28, 0.33, 0.41]);
-            $this->drawTextRight(545, $y - 11, $currency.number_format((float) $item->total_price, 2), 9.5, true, [0.06, 0.09, 0.16]);
+            $this->drawText(50, $y - 11, $this->truncate((string) $item->description, 38), 9, false, [0.12, 0.16, 0.23]);
+            $this->drawText(278, $y - 11, $item->hsn_sac ?: '-', 8.5, false, [0.39, 0.45, 0.55]);
+            $this->drawTextRight(375, $y - 11, (string) $item->quantity, 9, false, [0.28, 0.33, 0.41]);
+            $this->drawTextRight(460, $y - 11, $currency.number_format((float) $item->unit_price, 2), 9, false, [0.28, 0.33, 0.41]);
+            $this->drawTextRight(545, $y - 11, $currency.number_format((float) $item->total_price, 2), 9, true, [0.06, 0.09, 0.16]);
 
             $this->drawLine(40, $y - 18, 555, $y - 18, [0.90, 0.92, 0.95]);
             $y -= 24;
             $rowIndex++;
         }
 
-        if ($y < 180) {
+        if ($y < 205) {
             $this->pages[] = $this->currentStream;
             $this->startNewPage();
             $y = $this->pageHeight - 70;
@@ -113,38 +124,67 @@ class PdfInvoiceService
 
         $y -= 14;
 
-        // Totals Summary Box on Right
-        $this->drawRect(335, $y - 104, 220, 108, [0.973, 0.980, 0.988], [0.886, 0.910, 0.941]);
+        // Totals Summary Box on Right (with CGST/SGST or IGST breakdown)
+        $isIntra = ($invoice->gst_type !== 'inter_state' && ((float) $invoice->cgst_amount > 0 || (float) $invoice->sgst_amount > 0));
+        $boxHeight = $isIntra ? 132 : 114;
+        $this->drawRect(325, $y - $boxHeight, 230, $boxHeight + 4, [0.973, 0.980, 0.988], [0.886, 0.910, 0.941]);
 
-        $this->drawText(348, $y - 18, 'Subtotal', 9.5, false, [0.39, 0.45, 0.55]);
-        $this->drawTextRight(543, $y - 18, $currency.number_format((float) $invoice->subtotal, 2), 9.5, true, [0.06, 0.09, 0.16]);
+        $ty = $y - 16;
+        $this->drawText(338, $ty, 'Taxable Subtotal', 9, false, [0.39, 0.45, 0.55]);
+        $this->drawTextRight(543, $ty, $currency.number_format((float) $invoice->subtotal, 2), 9, true, [0.06, 0.09, 0.16]);
+        $ty -= 17;
 
-        $this->drawText(348, $y - 36, 'Tax ('.number_format((float) $invoice->tax_rate, 1).'%)', 9.5, false, [0.39, 0.45, 0.55]);
-        $this->drawTextRight(543, $y - 36, $currency.number_format((float) $invoice->tax_amount, 2), 9.5, true, [0.06, 0.09, 0.16]);
+        if ((float) $invoice->discount_amount > 0) {
+            $this->drawText(338, $ty, 'Discount', 9, false, [0.39, 0.45, 0.55]);
+            $this->drawTextRight(543, $ty, '-'.$currency.number_format((float) $invoice->discount_amount, 2), 9, true, [0.86, 0.15, 0.15]);
+            $ty -= 17;
+        }
 
-        $this->drawText(348, $y - 54, 'Discount', 9.5, false, [0.39, 0.45, 0.55]);
-        $this->drawTextRight(543, $y - 54, '-'.$currency.number_format((float) $invoice->discount_amount, 2), 9.5, true, [0.86, 0.15, 0.15]);
+        if ($isIntra) {
+            $halfRate = number_format((float) $invoice->tax_rate / 2, 1);
+            $this->drawText(338, $ty, "CGST ({$halfRate}%)", 9, false, [0.39, 0.45, 0.55]);
+            $this->drawTextRight(543, $ty, $currency.number_format((float) $invoice->cgst_amount, 2), 9, true, [0.06, 0.09, 0.16]);
+            $ty -= 17;
+            $this->drawText(338, $ty, "SGST ({$halfRate}%)", 9, false, [0.39, 0.45, 0.55]);
+            $this->drawTextRight(543, $ty, $currency.number_format((float) $invoice->sgst_amount, 2), 9, true, [0.06, 0.09, 0.16]);
+            $ty -= 14;
+        } elseif ($invoice->gst_type === 'inter_state' && (float) $invoice->igst_amount > 0) {
+            $this->drawText(338, $ty, 'IGST ('.number_format((float) $invoice->tax_rate, 1).'%)', 9, false, [0.39, 0.45, 0.55]);
+            $this->drawTextRight(543, $ty, $currency.number_format((float) $invoice->igst_amount, 2), 9, true, [0.06, 0.09, 0.16]);
+            $ty -= 14;
+        } else {
+            $this->drawText(338, $ty, 'GST ('.number_format((float) $invoice->tax_rate, 1).'%)', 9, false, [0.39, 0.45, 0.55]);
+            $this->drawTextRight(543, $ty, $currency.number_format((float) $invoice->tax_amount, 2), 9, true, [0.06, 0.09, 0.16]);
+            $ty -= 14;
+        }
 
-        $this->drawLine(348, $y - 64, 543, $y - 64, [0.80, 0.84, 0.88]);
+        $this->drawLine(338, $ty, 543, $ty, [0.80, 0.84, 0.88]);
+        $ty -= 16;
 
-        $this->drawText(348, $y - 80, 'Total Amount', 10.5, true, [0.06, 0.09, 0.16]);
-        $this->drawTextRight(543, $y - 80, $currency.number_format((float) $invoice->total_amount, 2), 11, true, [0.31, 0.27, 0.90]);
+        $this->drawText(338, $ty, 'Total Amount', 10.5, true, [0.06, 0.09, 0.16]);
+        $this->drawTextRight(543, $ty, $currency.number_format((float) $invoice->total_amount, 2), 11, true, [0.31, 0.27, 0.90]);
+        $ty -= 16;
 
-        $this->drawText(348, $y - 96, 'Paid / Balance Due', 8.5, false, [0.39, 0.45, 0.55]);
+        $this->drawText(338, $ty, 'Paid / Balance', 8.5, false, [0.39, 0.45, 0.55]);
         $this->drawTextRight(
             543,
-            $y - 96,
+            $ty,
             $currency.number_format((float) $invoice->paid_amount, 2).' / '.$currency.number_format($invoice->balanceDue(), 2),
             8.5,
             true,
             [0.05, 0.58, 0.53]
         );
 
-        // Notes on Left
+        // Notes & UPI on Left
+        $noteStart = $y - 16;
+        if ($profile->upi_id && $invoice->balanceDue() > 0) {
+            $this->drawText(40, $noteStart, 'UPI PAYMENT ID: '.strtoupper((string) $profile->upi_id), 8.5, true, [0.31, 0.27, 0.90]);
+            $noteStart -= 16;
+        }
         if ($invoice->notes) {
-            $this->drawText(40, $y - 16, 'NOTES & PAYMENT INSTRUCTIONS', 8.5, true, [0.39, 0.45, 0.55]);
+            $this->drawText(40, $noteStart, 'NOTES & PAYMENT INSTRUCTIONS', 8.5, true, [0.39, 0.45, 0.55]);
             $lines = $this->wrapText((string) $invoice->notes, 48);
-            $ny = $y - 32;
+            $ny = $noteStart - 16;
             foreach (array_slice($lines, 0, 5) as $line) {
                 $this->drawText(40, $ny, $line, 9, false, [0.28, 0.33, 0.41]);
                 $ny -= 13;
@@ -162,6 +202,84 @@ class PdfInvoiceService
         return $this->compilePdf();
     }
 
+    public function generateFinancialReportPdf(array $report): string
+    {
+        $profile = BusinessProfile::current();
+        $currency = $profile->currency_symbol ?: '₹';
+        if ($currency === '₹') {
+            $currency = 'Rs. ';
+        } elseif ($currency === '€') {
+            $currency = 'EUR ';
+        } elseif ($currency === '£') {
+            $currency = 'GBP ';
+        }
+
+        $this->pages = [];
+        $this->startNewPage();
+
+        // Banner
+        $this->drawRect(0, $this->pageHeight - 88, $this->pageWidth, 88, [0.059, 0.090, 0.165]);
+        $this->drawRect(0, $this->pageHeight - 92, $this->pageWidth, 4, [0.310, 0.275, 0.898]);
+        $this->drawText(40, $this->pageHeight - 38, $profile->business_name ?: 'BizPilot', 17, true, [1, 1, 1]);
+        $this->drawText(40, $this->pageHeight - 56, 'Business Performance & Financial Analytics Report', 9.5, false, [0.78, 0.82, 0.90]);
+        $this->drawTextRight($this->pageWidth - 40, $this->pageHeight - 40, 'REPORT', 20, true, [1, 1, 1]);
+        $this->drawTextRight($this->pageWidth - 40, $this->pageHeight - 58, ($report['start'] ?? '').' to '.($report['end'] ?? ''), 9, false, [0.65, 0.71, 0.99]);
+
+        $y = $this->pageHeight - 122;
+
+        // KPI Summary Grid
+        $kpis = [
+            ['Sales Revenue', $currency.number_format((float) ($report['salesRevenue'] ?? 0), 2)],
+            ['Other Income', $currency.number_format((float) ($report['otherIncome'] ?? 0), 2)],
+            ['Total Expenses', $currency.number_format((float) ($report['expensesTotal'] ?? 0), 2)],
+            ['Net Profit', $currency.number_format((float) ($report['netProfit'] ?? 0), 2).' ('.($report['profitMargin'] ?? 0).'%)'],
+        ];
+
+        foreach ($kpis as $idx => [$lbl, $val]) {
+            $x = 40 + ($idx * 130);
+            $this->drawRect($x, $y - 46, 122, 46, [0.973, 0.980, 0.988], [0.886, 0.910, 0.941]);
+            $this->drawText($x + 8, $y - 16, $lbl, 8, true, [0.39, 0.45, 0.55]);
+            $this->drawText($x + 8, $y - 34, $this->truncate($val, 19), 9.5, true, [0.06, 0.09, 0.16]);
+        }
+
+        $y -= 74;
+        $this->drawText(40, $y, 'SALES TRANSACTIONS SUMMARY', 10, true, [0.06, 0.09, 0.16]);
+        $y -= 16;
+
+        $this->drawRect(40, $y - 20, 515, 22, [0.059, 0.090, 0.165]);
+        $this->drawText(50, $y - 13, 'SALE #', 8.5, true, [1, 1, 1]);
+        $this->drawText(155, $y - 13, 'DATE', 8.5, true, [1, 1, 1]);
+        $this->drawText(245, $y - 13, 'CUSTOMER', 8.5, true, [1, 1, 1]);
+        $this->drawText(415, $y - 13, 'STATUS', 8.5, true, [1, 1, 1]);
+        $this->drawTextRight(545, $y - 13, 'TOTAL', 8.5, true, [1, 1, 1]);
+        $y -= 24;
+
+        $sales = $report['sales'] ?? [];
+        foreach ($sales as $idx => $s) {
+            if ($y < 90) {
+                $this->pages[] = $this->currentStream;
+                $this->startNewPage();
+                $y = $this->pageHeight - 60;
+            }
+            if ($idx % 2 === 1) {
+                $this->drawRect(40, $y - 16, 515, 20, [0.976, 0.980, 0.988]);
+            }
+            $this->drawText(50, $y - 10, (string) $s->sale_number, 8.5, true, [0.12, 0.16, 0.23]);
+            $this->drawText(155, $y - 10, (string) ($s->sale_date?->toDateString() ?? '-'), 8.5, false, [0.28, 0.33, 0.41]);
+            $this->drawText(245, $y - 10, $this->truncate((string) ($s->customer?->name ?? 'Customer'), 28), 8.5, false, [0.12, 0.16, 0.23]);
+            $this->drawText(415, $y - 10, strtoupper((string) $s->status), 8, true, [0.31, 0.27, 0.90]);
+            $this->drawTextRight(545, $y - 10, $currency.number_format((float) $s->total_amount, 2), 8.5, true, [0.06, 0.09, 0.16]);
+            $y -= 20;
+        }
+
+        $this->drawLine(40, 56, 555, 56, [0.88, 0.91, 0.94]);
+        $this->drawText(40, 38, 'Generated on '.now()->format('M d, Y H:i').' by BizPilot Analytics', 8.5, false, [0.45, 0.51, 0.60]);
+
+        $this->pages[] = $this->currentStream;
+
+        return $this->compilePdf();
+    }
+
     private function startNewPage(): void
     {
         $this->currentStream = '';
@@ -171,6 +289,7 @@ class PdfInvoiceService
     {
         $this->drawRect(40, $y - 20, 515, 22, [0.059, 0.090, 0.165]);
         $this->drawText(50, $y - 13, 'DESCRIPTION', 8.5, true, [1, 1, 1]);
+        $this->drawText(278, $y - 13, 'HSN/SAC', 8.5, true, [1, 1, 1]);
         $this->drawTextRight(375, $y - 13, 'QTY', 8.5, true, [1, 1, 1]);
         $this->drawTextRight(460, $y - 13, 'UNIT PRICE', 8.5, true, [1, 1, 1]);
         $this->drawTextRight(545, $y - 13, 'LINE TOTAL', 8.5, true, [1, 1, 1]);

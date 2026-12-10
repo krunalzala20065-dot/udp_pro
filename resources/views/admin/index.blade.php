@@ -8,26 +8,35 @@
         <p class="bp-page-sub">Manage team accounts, RBAC permissions, coupons, announcements, support tickets & system health</p>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <a href="{{ route('admin.tickets') }}" class="bp-btn bp-btn-outline">Support Desk ({{ $systemStats['open_tickets'] }})</a>
-        <a href="{{ route('admin.coupons') }}" class="bp-btn bp-btn-outline">Promo Coupons ({{ $systemStats['active_coupons'] }})</a>
-        <a href="{{ route('admin.announcements') }}" class="bp-btn bp-btn-outline">Announcements</a>
-        <form method="POST" action="{{ route('admin.clear-cache') }}" style="display:inline;">
-            @csrf
-            <button type="submit" class="bp-btn bp-btn-soft">Clear Cache</button>
-        </form>
-        <button type="button" data-modal-open="bpNewUserModal" class="bp-btn bp-btn-primary">+ Create Team User</button>
+        <a href="{{ route('admin.tickets') }}" class="bp-btn bp-btn-outline">Support ({{ $systemStats['open_tickets'] }})</a>
+        <a href="{{ route('admin.inquiries') }}" class="bp-btn bp-btn-outline">Inquiries ({{ $systemStats['pending_inquiries'] }})</a>
+        <a href="{{ route('admin.feedback') }}" class="bp-btn bp-btn-outline">Feedback ({{ $systemStats['unresolved_feedback'] }})</a>
+        <a href="{{ route('admin.deletions') }}" class="bp-btn bp-btn-outline">Deletions ({{ $systemStats['pending_deletions'] }})</a>
+        <a href="{{ route('admin.content') }}" class="bp-btn bp-btn-outline">Help &amp; CMS</a>
+        <a href="{{ route('admin.audit-logs') }}" class="bp-btn bp-btn-outline">Audit Logs</a>
+        <a href="{{ route('admin.settings') }}" class="bp-btn bp-btn-soft">Settings &amp; Backups</a>
+        <button type="button" data-modal-open="bpNewUserModal" class="bp-btn bp-btn-primary">+ Create User</button>
     </div>
 </div>
 
 <div class="bp-grid bp-grid-4" style="margin-bottom:20px;">
-    <div class="bp-kpi"><div><div class="bp-kpi-label">Team Accounts</div><div class="bp-kpi-val">{{ $systemStats['users'] }}</div><div class="bp-kpi-sub">{{ $systemStats['active_users'] }} active</div></div></div>
-    <div class="bp-kpi"><div><div class="bp-kpi-label">CRM & Inventory</div><div class="bp-kpi-val">{{ $systemStats['customers'] }} / {{ $systemStats['products'] }}</div><div class="bp-kpi-sub">Customers / SKUs</div></div></div>
-    <div class="bp-kpi"><div><div class="bp-kpi-label">Pipeline & Support</div><div class="bp-kpi-val">{{ $systemStats['open_quotations'] }} / {{ $systemStats['open_tickets'] }}</div><div class="bp-kpi-sub">Open Quotes / Tickets</div></div></div>
-    <div class="bp-kpi"><div><div class="bp-kpi-label">Platform Runtime</div><div class="bp-kpi-val" style="font-size:16px;">PHP {{ $systemStats['php_version'] }}</div><div class="bp-kpi-sub">Laravel {{ $systemStats['laravel_version'] }} · {{ strtoupper($systemStats['db_driver']) }}</div></div></div>
+    <div class="bp-kpi"><div><div class="bp-kpi-label">Users Overview</div><div class="bp-kpi-val">{{ $systemStats['users'] }}</div><div class="bp-kpi-sub">{{ $systemStats['active_users'] }} active · {{ $systemStats['inactive_users'] }} inactive · {{ $systemStats['new_registrations'] }} new (7d)</div></div></div>
+    <div class="bp-kpi"><div><div class="bp-kpi-label">Revenue &amp; Receivables</div><div class="bp-kpi-val" style="color:var(--bp-primary);">₹{{ number_format($systemStats['total_revenue'], 0) }}</div><div class="bp-kpi-sub">Pending: ₹{{ number_format($systemStats['pending_payments'], 0) }} · {{ $systemStats['sales'] }} orders</div></div></div>
+    <div class="bp-kpi"><div><div class="bp-kpi-label">Support, Inquiries &amp; Feedback</div><div class="bp-kpi-val">{{ $systemStats['open_tickets'] }} / {{ $systemStats['pending_inquiries'] }} / {{ $systemStats['unresolved_feedback'] }}</div><div class="bp-kpi-sub">Tickets / Inquiries / Unresolved Feedback</div></div></div>
+    <div class="bp-kpi"><div><div class="bp-kpi-label">System &amp; Privacy</div><div class="bp-kpi-val" style="font-size:16px;">PHP {{ $systemStats['php_version'] }} · v{{ $businessProfile->app_version ?? '2.0.0' }}</div><div class="bp-kpi-sub">{{ $systemStats['pending_deletions'] }} deletion req · {{ $systemStats['system_notifications'] }} unread alerts</div></div></div>
 </div>
 
 <div class="bp-card" style="margin-bottom:20px;">
-    <div class="bp-card-head"><h2 class="bp-card-title">User Access & Roles</h2></div>
+    <div class="bp-card-head">
+        <h2 class="bp-card-title">User Access &amp; Governance</h2>
+        <div style="display:flex;gap:8px;">
+            <a href="{{ route('admin.users.export') }}" class="bp-btn bp-btn-sm bp-btn-outline">Export Users CSV</a>
+            <form method="POST" action="{{ route('admin.clear-cache') }}" style="display:inline;">
+                @csrf
+                <button type="submit" class="bp-btn bp-btn-sm bp-btn-soft">Clear Cache</button>
+            </form>
+        </div>
+    </div>
     <form method="GET" action="{{ route('admin.index') }}" class="bp-filter-bar">
         <input type="text" name="q" value="{{ request('q') }}" placeholder="Search users..." class="bp-input" style="max-width:240px;">
         <select name="role" class="bp-select" style="max-width:150px;">
@@ -57,8 +66,8 @@
                         <div style="display:flex;align-items:center;gap:10px;">
                             <x-user-avatar :user="$u" :size="36" :font-size="12" />
                             <div>
-                                <div style="font-weight:700;">{{ $u->name }}</div>
-                                <div style="font-size:12px;color:var(--bp-text-muted);">{{ $u->email }} · {{ $u->job_title ?: 'Member' }}</div>
+                                <div style="font-weight:700;"><a href="{{ route('admin.users.show', $u) }}">{{ $u->name }}</a></div>
+                                <div style="font-size:12px;color:var(--bp-text-muted);">{{ $u->email }} · {{ $u->job_title ?: 'Member' }} {!! $u->is_verified ? '<span style="color:var(--bp-primary);">✓</span>' : '' !!}</div>
                             </div>
                         </div>
                     </td>
@@ -70,10 +79,16 @@
                             @csrf @method('PUT')
                             <input type="email" name="email" value="{{ $u->email }}" class="bp-input" style="width:165px;padding:5px 8px;font-size:12px;" title="Edit Email">
                             <input type="password" name="new_password" placeholder="New pass" class="bp-input" style="width:95px;padding:5px 8px;font-size:12px;" title="Reset Password (optional)">
-                            <select name="role" class="bp-select" style="width:98px;padding:5px 8px;font-size:12px;">
-                                @foreach(\App\Models\User::ROLES as $r)
-                                    <option value="{{ $r }}" @selected($u->role === $r)>{{ ucfirst($r) }}</option>
-                                @endforeach
+                            <select name="role" class="bp-select" style="width:110px;padding:5px 8px;font-size:12px;">
+                                @if(($availableRoles ?? collect())->isNotEmpty())
+                                    @foreach($availableRoles as $r)
+                                        <option value="{{ $r->slug }}" @selected($u->role === $r->slug)>{{ $r->name }}</option>
+                                    @endforeach
+                                @else
+                                    @foreach(\App\Models\User::ROLES as $r)
+                                        <option value="{{ $r }}" @selected($u->role === $r)>{{ ucfirst($r) }}</option>
+                                    @endforeach
+                                @endif
                             </select>
                             <select name="status" class="bp-select" style="width:95px;padding:5px 8px;font-size:12px;">
                                 <option value="active" @selected($u->status === 'active')>Active</option>
@@ -82,6 +97,14 @@
                             <button type="submit" class="bp-btn bp-btn-sm bp-btn-soft">Save</button>
                         </form>
                         @if($u->id !== auth()->id())
+                            <form method="POST" action="{{ route('admin.users.verify', $u) }}" style="display:inline;">
+                                @csrf @method('PATCH')
+                                <button type="submit" class="bp-btn bp-btn-sm bp-btn-outline" title="Toggle Verified">{{ $u->is_verified ? 'Unverify' : 'Verify' }}</button>
+                            </form>
+                            <form method="POST" action="{{ route('admin.users.suspend', $u) }}" style="display:inline;">
+                                @csrf @method('PATCH')
+                                <button type="submit" class="bp-btn bp-btn-sm bp-btn-outline" title="Suspend / Restore">{{ $u->suspended_at ? 'Restore' : 'Suspend' }}</button>
+                            </form>
                             <form method="POST" action="{{ route('admin.users.destroy', $u) }}" style="display:inline;" onsubmit="return confirm('Delete user {{ $u->email }}?')">
                                 @csrf @method('DELETE')
                                 <button type="submit" class="bp-btn bp-btn-sm bp-btn-outline" style="color:var(--bp-rose);">×</button>
@@ -152,9 +175,15 @@
                 <div class="bp-field">
                     <label class="bp-label">Role *</label>
                     <select name="role" class="bp-select">
-                        @foreach(\App\Models\User::ROLES as $r)
-                            <option value="{{ $r }}">{{ ucfirst($r) }}</option>
-                        @endforeach
+                        @if(($availableRoles ?? collect())->isNotEmpty())
+                            @foreach($availableRoles as $r)
+                                <option value="{{ $r->slug }}">{{ $r->name }}</option>
+                            @endforeach
+                        @else
+                            @foreach(\App\Models\User::ROLES as $r)
+                                <option value="{{ $r }}">{{ ucfirst($r) }}</option>
+                            @endforeach
+                        @endif
                     </select>
                 </div>
                 <div class="bp-field">
@@ -167,13 +196,17 @@
             </div>
             <div class="bp-form-grid">
                 <div class="bp-field">
+                    <label class="bp-label">Phone (WhatsApp)</label>
+                    <input type="text" name="phone" placeholder="10-digit mobile" class="bp-input">
+                </div>
+                <div class="bp-field">
                     <label class="bp-label">Job Title</label>
                     <input type="text" name="job_title" class="bp-input">
                 </div>
-                <div class="bp-field">
-                    <label class="bp-label">Initial Password *</label>
-                    <input type="password" name="password" class="bp-input" required>
-                </div>
+            </div>
+            <div class="bp-field">
+                <label class="bp-label">Initial Password *</label>
+                <input type="password" name="password" class="bp-input" required>
             </div>
             <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:4px;">
                 <button type="button" data-modal-close class="bp-btn bp-btn-outline">Cancel</button>

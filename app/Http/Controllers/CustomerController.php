@@ -61,10 +61,13 @@ class CustomerController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'company' => ['nullable', 'string', 'max:150'],
+            'gstin' => ['nullable', 'string', 'max:30'],
             'email' => ['nullable', 'email', 'max:150', 'unique:customers,email'],
             'phone' => ['nullable', 'string', 'max:40'],
             'address' => ['nullable', 'string', 'max:255'],
             'city' => ['nullable', 'string', 'max:80'],
+            'state' => ['nullable', 'string', 'max:80'],
+            'state_code' => ['nullable', 'string', 'max:10'],
             'country' => ['nullable', 'string', 'max:80'],
             'segment' => ['required', Rule::in(Customer::SEGMENTS)],
             'status' => ['required', Rule::in(['active', 'inactive'])],
@@ -87,14 +90,19 @@ class CustomerController extends Controller
             'sales' => fn ($q) => $q->latest('sale_date')->limit(10),
             'invoices' => fn ($q) => $q->latest('issue_date')->limit(10),
             'payments' => fn ($q) => $q->latest('payment_date')->limit(10),
+            'quotations' => fn ($q) => $q->latest('quote_date')->limit(10),
+            'supportTickets' => fn ($q) => $q->latest()->limit(10),
+            'inquiries' => fn ($q) => $q->latest()->limit(10),
+            'tasks' => fn ($q) => $q->latest()->limit(10),
         ]);
 
         $lifetimeSpend = (float) $customer->sales()->where('status', '!=', 'cancelled')->sum('total_amount');
         $outstandingBalance = (float) $customer->invoices()
             ->whereIn('status', ['unpaid', 'partial', 'overdue'])
             ->sum(DB::raw('total_amount - paid_amount'));
+        $loyaltyPoints = (int) floor($lifetimeSpend / 100);
 
-        return view('customers.show', compact('customer', 'lifetimeSpend', 'outstandingBalance'));
+        return view('customers.show', compact('customer', 'lifetimeSpend', 'outstandingBalance', 'loyaltyPoints'));
     }
 
     public function edit(Customer $customer): View
@@ -107,10 +115,13 @@ class CustomerController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'company' => ['nullable', 'string', 'max:150'],
+            'gstin' => ['nullable', 'string', 'max:30'],
             'email' => ['nullable', 'email', 'max:150', Rule::unique('customers', 'email')->ignore($customer->id)],
             'phone' => ['nullable', 'string', 'max:40'],
             'address' => ['nullable', 'string', 'max:255'],
             'city' => ['nullable', 'string', 'max:80'],
+            'state' => ['nullable', 'string', 'max:80'],
+            'state_code' => ['nullable', 'string', 'max:10'],
             'country' => ['nullable', 'string', 'max:80'],
             'segment' => ['required', Rule::in(Customer::SEGMENTS)],
             'status' => ['required', Rule::in(['active', 'inactive'])],

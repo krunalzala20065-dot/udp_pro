@@ -6,15 +6,86 @@
 
 <div class="bp-page-head">
     <div>
-        <h1 class="bp-page-title">Business Operations Dashboard</h1>
-        <p class="bp-page-sub">{{ $businessProfile->business_name }} · Real-time revenue, inventory, billing & AI automation overview</p>
+        <h1 class="bp-page-title">
+            @if($user->isAdmin())
+                {{ __('Executive Operations & Control Dashboard') }}
+            @elseif($user->isManager())
+                {{ __('Operations Manager & Team Dashboard') }}
+            @else
+                {{ __('Staff Workspace & Daily Execution Dashboard') }}
+            @endif
+        </h1>
+        <p class="bp-page-sub">{{ $businessProfile->business_name }} · Signed in as <strong>{{ strtoupper($user->role) }}</strong> · Real-time live database metrics</p>
     </div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;">
-        <a href="{{ route('sales.create') }}" class="bp-btn bp-btn-primary">+ Create Sale</a>
-        <a href="{{ route('invoices.create') }}" class="bp-btn bp-btn-outline">+ Create Invoice</a>
-        <a href="{{ route('ai.agents') }}" class="bp-btn bp-btn-soft">AI Agents Hub</a>
+        <a href="{{ route('sales.create') }}" class="bp-btn bp-btn-primary">{{ __('+ Create Sale') }}</a>
+        <a href="{{ route('invoices.create') }}" class="bp-btn bp-btn-outline">{{ __('+ Create Invoice') }}</a>
+        <a href="{{ route('tasks.index') }}" class="bp-btn bp-btn-outline">{{ __('My Tasks') }} ({{ ($myTasks ?? collect())->count() }})</a>
+        @if($user->isAdmin())
+            <a href="{{ route('admin.index') }}" class="bp-btn bp-btn-soft">Admin Console</a>
+            <a href="{{ route('admin.settings') }}" class="bp-btn bp-btn-outline">⚙️ Settings &amp; Backups</a>
+        @elseif($user->isManager())
+            <a href="{{ route('admin.tickets') }}" class="bp-btn bp-btn-soft">Support Queue ({{ $teamOpenTicketsCount ?? 0 }})</a>
+        @else
+            <a href="{{ route('ai.agents') }}" class="bp-btn bp-btn-soft">AI Agents Hub</a>
+        @endif
     </div>
 </div>
+
+@if(! $user->hasRole('admin', 'manager'))
+    <!-- Dedicated Staff Execution Queue -->
+    <div class="bp-grid bp-grid-3" style="margin-bottom:20px;">
+        <div class="bp-card">
+            <div class="bp-card-head"><h2 class="bp-card-title">My Active Tasks ({{ ($myTasks ?? collect())->count() }})</h2><a href="{{ route('tasks.index') }}" class="bp-btn bp-btn-sm bp-btn-soft">Open</a></div>
+            <div class="bp-card-body" style="padding:12px 16px;">
+                @forelse(($myTasks ?? collect()) as $mt)
+                    <div style="padding:8px 0;border-bottom:1px solid var(--bp-border);display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                        <div>
+                            <div style="font-weight:600;font-size:13px;">{{ $mt->title }}</div>
+                            <div style="font-size:11.5px;color:var(--bp-text-muted);">{{ $mt->due_date ? 'Due '.$mt->due_date->format('M d') : 'No deadline' }} · {{ strtoupper($mt->priority) }}</div>
+                        </div>
+                        <span class="bp-badge bp-badge-amber">{{ strtoupper($mt->status) }}</span>
+                    </div>
+                @empty
+                    <div style="padding:14px;text-align:center;color:var(--bp-text-muted);font-size:12.5px;">No pending tasks assigned.</div>
+                @endforelse
+            </div>
+        </div>
+        <div class="bp-card">
+            <div class="bp-card-head"><h2 class="bp-card-title">Assigned Support Tickets ({{ ($assignedTickets ?? collect())->count() }})</h2><a href="{{ route('staff.tickets') }}" class="bp-btn bp-btn-sm bp-btn-soft">Desk</a></div>
+            <div class="bp-card-body" style="padding:12px 16px;">
+                @forelse(($assignedTickets ?? collect()) as $at)
+                    <div style="padding:8px 0;border-bottom:1px solid var(--bp-border);">
+                        <a href="{{ route('staff.tickets.show', $at) }}" style="font-weight:700;font-size:13px;">{{ $at->ticket_number }} — {{ $at->subject }}</a>
+                        <div style="font-size:11.5px;color:var(--bp-text-muted);">{{ $at->customer_name }} · {{ strtoupper($at->priority) }}</div>
+                    </div>
+                @empty
+                    <div style="padding:14px;text-align:center;color:var(--bp-text-muted);font-size:12.5px;">No support tickets assigned to you.</div>
+                @endforelse
+            </div>
+        </div>
+        <div class="bp-card">
+            <div class="bp-card-head"><h2 class="bp-card-title">Assigned Inquiries ({{ ($assignedInquiries ?? collect())->count() }})</h2><a href="{{ route('staff.inquiries') }}" class="bp-btn bp-btn-sm bp-btn-soft">View</a></div>
+            <div class="bp-card-body" style="padding:12px 16px;">
+                @forelse(($assignedInquiries ?? collect()) as $ai)
+                    <div style="padding:8px 0;border-bottom:1px solid var(--bp-border);">
+                        <div style="font-weight:700;font-size:13px;">{{ $ai->inquiry_number }} — {{ $ai->subject }}</div>
+                        <div style="font-size:11.5px;color:var(--bp-text-muted);">{{ $ai->name }} · Follow-up: {{ $ai->follow_up_date?->format('M d') ?? 'ASAP' }}</div>
+                    </div>
+                @empty
+                    <div style="padding:14px;text-align:center;color:var(--bp-text-muted);font-size:12.5px;">No inquiries assigned to you.</div>
+                @endforelse
+            </div>
+        </div>
+    </div>
+@elseif($user->isManager() && ! $user->isAdmin())
+    <!-- Manager Operations & SLA Strip -->
+    <div class="bp-grid bp-grid-3" style="margin-bottom:20px;">
+        <a href="{{ route('tasks.index') }}" class="bp-kpi" style="text-decoration:none;"><div><div class="bp-kpi-label">Team Open Tasks</div><div class="bp-kpi-val">{{ $teamPendingTasksCount ?? 0 }}</div><div class="bp-kpi-sub">Assign &amp; track deadlines</div></div><div class="bp-kpi-icon" style="background:var(--bp-emerald-soft);color:var(--bp-primary);">✅</div></a>
+        <a href="{{ route('admin.tickets') }}" class="bp-kpi" style="text-decoration:none;"><div><div class="bp-kpi-label">Open Support Queue</div><div class="bp-kpi-val">{{ $teamOpenTicketsCount ?? 0 }}</div><div class="bp-kpi-sub">Escalations &amp; SLAs</div></div><div class="bp-kpi-icon" style="background:var(--bp-amber-soft);color:var(--bp-amber);">💬</div></a>
+        <a href="{{ route('admin.inquiries') }}" class="bp-kpi" style="text-decoration:none;"><div><div class="bp-kpi-label">Pending Inquiries</div><div class="bp-kpi-val">{{ $teamPendingInquiriesCount ?? 0 }}</div><div class="bp-kpi-sub">CRM lead follow-ups</div></div><div class="bp-kpi-icon" style="background:var(--bp-sky-soft);color:var(--bp-sky);">📩</div></a>
+    </div>
+@endif
 
 <!-- KPI Row -->
 <div class="bp-grid bp-grid-4" style="margin-bottom:20px;">
@@ -127,9 +198,9 @@
 
     <div style="display:flex;flex-direction:column;gap:18px;">
         <!-- Quick AI Command Card -->
-        <div class="bp-card" style="background:linear-gradient(135deg, #0f172a, #1e1b4b);color:#fff;border-color:#312e81;">
+        <div class="bp-card" style="background:linear-gradient(135deg, #061c15, #064e3b);color:#fff;border-color:#059669;">
             <div class="bp-card-body">
-                <div style="font-size:12px;text-transform:uppercase;letter-spacing:0.08em;color:#a5b4fc;font-weight:700;">BizPilot AI Copilot</div>
+                <div style="font-size:12px;text-transform:uppercase;letter-spacing:0.08em;color:#a7f3d0;font-weight:700;">BizPilot AI Copilot</div>
                 <div style="font-size:15px;font-weight:600;margin:6px 0 12px;">Execute instant operations with natural language</div>
                 <form method="POST" action="{{ route('ai.send') }}" style="display:flex;gap:8px;">
                     @csrf

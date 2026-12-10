@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToBusiness;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Expense extends Model
 {
+    use BelongsToBusiness;
+
     public const CATEGORIES = [
         'operations',
         'payroll',
@@ -19,6 +22,7 @@ class Expense extends Model
     ];
 
     protected $fillable = [
+        'business_id',
         'expense_number',
         'category',
         'title',

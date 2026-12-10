@@ -13,6 +13,7 @@ use App\Models\QuotationItem;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\StockMovement;
+use App\Services\GstCalculatorService;
 use App\Services\QueryFilterService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -163,6 +164,8 @@ class QuotationController extends Controller
 
         $sale = DB::transaction(function () use ($quotation) {
             $profile = BusinessProfile::current();
+            $quotation->loadMissing('customer');
+            $gst = GstCalculatorService::splitTax((float) $quotation->tax_amount, $profile, $quotation->customer);
 
             foreach ($quotation->items as $item) {
                 if ($item->product_id) {
@@ -184,6 +187,11 @@ class QuotationController extends Controller
                 'subtotal' => $quotation->subtotal,
                 'tax_rate' => $quotation->tax_rate,
                 'tax_amount' => $quotation->tax_amount,
+                'gst_type' => $gst['gst_type'],
+                'cgst_amount' => $gst['cgst_amount'],
+                'sgst_amount' => $gst['sgst_amount'],
+                'igst_amount' => $gst['igst_amount'],
+                'place_of_supply' => $gst['place_of_supply'],
                 'discount_amount' => $quotation->discount_amount,
                 'total_amount' => $quotation->total_amount,
                 'notes' => trim("Converted from {$quotation->quote_number}. ".($quotation->notes ?? '')),
@@ -201,6 +209,11 @@ class QuotationController extends Controller
                 'subtotal' => $sale->subtotal,
                 'tax_rate' => $sale->tax_rate,
                 'tax_amount' => $sale->tax_amount,
+                'gst_type' => $gst['gst_type'],
+                'cgst_amount' => $gst['cgst_amount'],
+                'sgst_amount' => $gst['sgst_amount'],
+                'igst_amount' => $gst['igst_amount'],
+                'place_of_supply' => $gst['place_of_supply'],
                 'discount_amount' => $sale->discount_amount,
                 'total_amount' => $sale->total_amount,
                 'paid_amount' => 0,
@@ -208,10 +221,12 @@ class QuotationController extends Controller
             ]);
 
             foreach ($quotation->items as $item) {
+                $prod = $item->product_id ? Product::find($item->product_id) : null;
                 SaleItem::create([
                     'sale_id' => $sale->id,
                     'product_id' => $item->product_id,
                     'product_name' => $item->description,
+                    'hsn_sac' => $prod?->hsn_sac,
                     'quantity' => $item->quantity,
                     'unit_price' => $item->unit_price,
                     'total_price' => $item->total_price,
@@ -221,8 +236,11 @@ class QuotationController extends Controller
                     'invoice_id' => $invoice->id,
                     'product_id' => $item->product_id,
                     'description' => $item->description,
+                    'hsn_sac' => $prod?->hsn_sac,
                     'quantity' => $item->quantity,
                     'unit_price' => $item->unit_price,
+                    'gst_rate' => $sale->tax_rate,
+                    'tax_amount' => round((float) $item->total_price * ((float) $sale->tax_rate / 100), 2),
                     'total_price' => $item->total_price,
                 ]);
 

@@ -2,8 +2,11 @@
 
 namespace App\Models;
 
+use App\Services\PermissionService;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -20,12 +23,23 @@ class User extends Authenticatable
         'email',
         'password',
         'role',
+        'is_super_admin',
+        'current_business_id',
         'status',
+        'is_verified',
+        'preferred_theme',
+        'preferred_language',
+        'notification_preferences',
+        'privacy_settings',
         'phone',
         'job_title',
         'avatar_color',
         'avatar_path',
         'last_login_at',
+        'deactivated_at',
+        'suspended_at',
+        'last_login_ip',
+        'last_login_user_agent',
     ];
 
     protected $hidden = [
@@ -38,13 +52,41 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'last_login_at' => 'datetime',
+            'deactivated_at' => 'datetime',
+            'suspended_at' => 'datetime',
+            'is_super_admin' => 'boolean',
+            'is_verified' => 'boolean',
+            'notification_preferences' => 'array',
+            'privacy_settings' => 'array',
             'password' => 'hashed',
         ];
     }
 
+    public function isSuperAdmin(): bool
+    {
+        return (bool) $this->is_super_admin;
+    }
+
     public function isAdmin(): bool
     {
-        return $this->role === 'admin';
+        return $this->role === 'admin' || $this->isSuperAdmin();
+    }
+
+    public function hasPermission(string $permissionSlug): bool
+    {
+        return PermissionService::userHasPermission($this->role, $this->isSuperAdmin(), $permissionSlug);
+    }
+
+    public function businesses(): BelongsToMany
+    {
+        return $this->belongsToMany(BusinessProfile::class, 'business_user', 'user_id', 'business_id')
+            ->withPivot('role')
+            ->withTimestamps();
+    }
+
+    public function currentBusiness(): BelongsTo
+    {
+        return $this->belongsTo(BusinessProfile::class, 'current_business_id');
     }
 
     public function isManager(): bool
@@ -64,7 +106,32 @@ class User extends Authenticatable
 
     public function isActive(): bool
     {
-        return $this->status === 'active';
+        return $this->status === 'active' && $this->suspended_at === null && $this->deactivated_at === null;
+    }
+
+    public function loginHistories(): HasMany
+    {
+        return $this->hasMany(LoginHistory::class);
+    }
+
+    public function deletionRequests(): HasMany
+    {
+        return $this->hasMany(AccountDeletionRequest::class);
+    }
+
+    public function favorites(): HasMany
+    {
+        return $this->hasMany(UserFavorite::class);
+    }
+
+    public function inquiries(): HasMany
+    {
+        return $this->hasMany(Inquiry::class);
+    }
+
+    public function feedbacks(): HasMany
+    {
+        return $this->hasMany(Feedback::class);
     }
 
     public function avatarUrl(): ?string

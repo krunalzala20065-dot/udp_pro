@@ -42,9 +42,14 @@ class AutomationController extends Controller
         $actionMap = [
             'low_stock' => 'create_alert',
             'overdue_invoice' => 'update_status',
+            'payment_reminder' => 'send_reminder',
             'vip_upgrade' => 'upgrade_segment',
             'inactive_customer' => 'create_alert',
+            'overdue_ticket' => 'escalate_ticket',
+            'unresolved_inquiry' => 'create_alert',
+            'followup_reminder' => 'create_alert',
             'daily_digest' => 'generate_report',
+            'weekly_summary' => 'generate_report',
         ];
 
         $rule = AutomationRule::create([

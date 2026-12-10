@@ -2,21 +2,30 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToBusiness;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class AutomationRule extends Model
 {
+    use BelongsToBusiness;
+
     public const TRIGGERS = [
         'low_stock' => 'Low Stock Monitor',
         'overdue_invoice' => 'Overdue Invoice Escalator',
+        'payment_reminder' => 'Automated Payment Reminder',
         'vip_upgrade' => 'Auto-VIP Customer Upgrade',
         'inactive_customer' => 'Dormant Customer Detector',
-        'daily_digest' => 'Operations Health Digest',
+        'overdue_ticket' => 'Overdue Support Ticket Escalator',
+        'unresolved_inquiry' => 'Unresolved Inquiry Follow-Up',
+        'followup_reminder' => 'Task & CRM Follow-Up Reminder',
+        'daily_digest' => 'Daily Operations Digest',
+        'weekly_summary' => 'Weekly Business Performance Summary',
     ];
 
     protected $fillable = [
+        'business_id',
         'name',
         'trigger_type',
         'action_type',

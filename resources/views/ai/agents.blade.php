@@ -6,13 +6,16 @@
 
 <div class="bp-page-head">
     <div>
-        <h1 class="bp-page-title">Specialized AI Agents</h1>
-        <p class="bp-page-sub">Autonomous Sales, Finance, and CRM analysts powered by live database intelligence</p>
+        <h1 class="bp-page-title">Specialized AI Agents & Business Intelligence</h1>
+        <p class="bp-page-sub">Autonomous Sales, Finance, CRM, and Inventory analysts · Health Score: <strong>{{ $analysis['health_score'] ?? 0 }}/100</strong></p>
     </div>
-    <a href="{{ route('ai.assistant') }}" class="bp-btn bp-btn-primary">Open Command Chat →</a>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <a href="{{ route('ai.data-entry') }}" class="bp-btn bp-btn-outline">AI Data Entry & Analysis</a>
+        <a href="{{ route('ai.assistant') }}" class="bp-btn bp-btn-primary">Open Command Chat →</a>
+    </div>
 </div>
 
-<div class="bp-grid bp-grid-3">
+<div class="bp-grid bp-grid-2">
     <!-- Sales AI Agent -->
     <div class="bp-card" style="display:flex;flex-direction:column;">
         <div class="bp-card-head" style="background:linear-gradient(135deg,#eef2ff,#ffffff);">
@@ -125,6 +128,45 @@
 
             <div style="margin-top:auto;padding-top:10px;">
                 <a href="{{ route('ai.assistant', ['agent' => 'crm']) }}" class="bp-btn bp-btn-soft" style="width:100%;">Consult CRM Agent →</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Inventory AI Agent -->
+    <div class="bp-card" style="display:flex;flex-direction:column;">
+        <div class="bp-card-head" style="background:linear-gradient(135deg,#fffbeb,var(--bp-surface));">
+            <div>
+                <div style="font-size:11px;font-weight:700;color:var(--bp-amber);text-transform:uppercase;">Agent 04</div>
+                <h2 class="bp-card-title">Inventory AI Agent</h2>
+            </div>
+            <span class="bp-badge bp-badge-amber">Stock</span>
+        </div>
+        <div class="bp-card-body" style="flex:1;display:flex;flex-direction:column;gap:14px;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                <div style="padding:10px;background:var(--bp-surface-alt);border-radius:8px;">
+                    <div style="font-size:11px;color:var(--bp-text-muted);">Stock Valuation</div>
+                    <div style="font-size:17px;font-weight:700;">{{ $sym }}{{ number_format($snapshots['inventory']['inventory_value'] ?? 0, 2) }}</div>
+                </div>
+                <div style="padding:10px;background:var(--bp-surface-alt);border-radius:8px;">
+                    <div style="font-size:11px;color:var(--bp-text-muted);">Low Stock SKUs</div>
+                    <div style="font-size:17px;font-weight:700;color:var(--bp-rose);">{{ $snapshots['inventory']['low_stock_count'] ?? 0 }}</div>
+                </div>
+            </div>
+
+            <div>
+                <div style="font-size:12px;font-weight:700;color:var(--bp-text-muted);text-transform:uppercase;margin-bottom:8px;">Restock Priority</div>
+                @forelse(($snapshots['inventory']['low_stock_items'] ?? collect()) as $li)
+                    <div style="display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid var(--bp-border);">
+                        <span>{{ $li->name }} <small style="color:var(--bp-text-muted);">({{ $li->sku }})</small></span>
+                        <strong style="color:var(--bp-rose);">{{ $li->stock_quantity }} left</strong>
+                    </div>
+                @empty
+                    <div style="font-size:13px;color:var(--bp-text-muted);">All SKU levels healthy.</div>
+                @endforelse
+            </div>
+
+            <div style="margin-top:auto;padding-top:10px;">
+                <a href="{{ route('ai.assistant', ['agent' => 'inventory']) }}" class="bp-btn bp-btn-primary" style="width:100%;">Consult Inventory Agent →</a>
             </div>
         </div>
     </div>

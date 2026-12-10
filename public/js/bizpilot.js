@@ -1,4 +1,60 @@
 document.addEventListener('DOMContentLoaded', () => {
+    // Dark / Light Theme Toggle
+    const themeToggle = document.getElementById('bpThemeToggle');
+    const syncThemeLabel = () => {
+        if (!themeToggle) return;
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        themeToggle.textContent = isDark ? '☀️ Light' : '🌙 Dark';
+    };
+    syncThemeLabel();
+    if (themeToggle) {
+        themeToggle.addEventListener('click', () => {
+            const current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+            const next = current === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', next);
+            try { localStorage.setItem('bp_theme', next); } catch {}
+            syncThemeLabel();
+        });
+    }
+
+    // Password Visibility Eye Toggle across all password fields
+    const eyeOpenSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+    const eyeClosedSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+
+    document.querySelectorAll('input[type="password"]:not([data-no-eye])').forEach(input => {
+        if (input.parentElement?.classList.contains('bp-password-wrap')) return;
+        const wrap = document.createElement('div');
+        wrap.className = 'bp-password-wrap';
+        input.parentNode.insertBefore(wrap, input);
+        wrap.appendChild(input);
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'bp-eye-btn';
+        btn.setAttribute('aria-label', 'Show password');
+        btn.title = 'Show / Hide password';
+        btn.innerHTML = eyeOpenSvg;
+
+        btn.addEventListener('click', () => {
+            const show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            btn.innerHTML = show ? eyeClosedSvg : eyeOpenSvg;
+            btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+        });
+
+        wrap.appendChild(btn);
+    });
+
+    // Form submit feedback spinner without breaking native validation
+    document.querySelectorAll('form').forEach(form => {
+        form.addEventListener('submit', () => {
+            const btn = form.querySelector('button[type="submit"]:not([data-no-loading])');
+            if (btn && !btn.classList.contains('is-loading')) {
+                btn.classList.add('is-loading');
+            }
+        });
+    });
+
     // Mobile sidebar toggle
     const sidebar = document.getElementById('bpSidebar');
     const toggleBtn = document.getElementById('bpMobileToggle');
@@ -38,6 +94,13 @@ document.addEventListener('DOMContentLoaded', () => {
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
                 e.preventDefault();
                 searchInput.focus();
+            }
+        });
+
+        searchInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && searchInput.dataset.resultsUrl && searchInput.value.trim().length >= 2) {
+                e.preventDefault();
+                window.location.href = `${searchInput.dataset.resultsUrl}?q=${encodeURIComponent(searchInput.value.trim())}`;
             }
         });
 
@@ -139,6 +202,7 @@ document.addEventListener('DOMContentLoaded', () => {
         function bindRowEvents(tr) {
             const select = tr.querySelector('.bp-line-product');
             const desc = tr.querySelector('.bp-line-desc');
+            const hsn = tr.querySelector('.bp-line-hsn');
             const price = tr.querySelector('.bp-line-price');
             const qty = tr.querySelector('.bp-line-qty');
             const removeBtn = tr.querySelector('.bp-remove-line');
@@ -149,6 +213,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (opt && opt.dataset.price) {
                         if (price) price.value = opt.dataset.price;
                         if (desc && opt.dataset.name) desc.value = opt.dataset.name;
+                        if (hsn) hsn.value = opt.dataset.hsn || '';
                     }
                     recalcTotals();
                 });
@@ -228,7 +293,12 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (convInput) convInput.value = data.conversation_id;
                 }
                 if (data.assistant_message) {
-                    appendBubble('assistant', data.assistant_message.message, data.assistant_message.action_payload);
+                    appendBubble(
+                        'assistant',
+                        data.assistant_message.message,
+                        data.assistant_message.action_payload,
+                        data.assistant_message
+                    );
                 }
             } catch {
                 appendBubble('assistant', 'Sorry, I encountered a connection error. Please try again.');
@@ -238,10 +308,29 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
 
-        function appendBubble(sender, text, payload = null) {
+        function appendBubble(sender, text, payload = null, msgObj = null) {
             const div = document.createElement('div');
             div.className = `bp-msg ${sender === 'user' ? 'bp-msg-user' : 'bp-msg-assistant'}`;
             div.innerHTML = formatAiMarkdown(text);
+
+            if (msgObj && msgObj.action_status === 'pending_confirmation' && msgObj.id) {
+                const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+                const confirmUrl = aiForm.dataset.confirmTemplate.replace('__ID__', msgObj.id);
+                const cancelUrl = aiForm.dataset.cancelTemplate.replace('__ID__', msgObj.id);
+                const box = document.createElement('div');
+                box.style.cssText = 'margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;';
+                box.innerHTML = `
+                    <form method="POST" action="${confirmUrl}" style="display:inline;">
+                        <input type="hidden" name="_token" value="${csrf}">
+                        <button type="submit" class="bp-btn bp-btn-sm bp-btn-emerald">Confirm & Execute</button>
+                    </form>
+                    <form method="POST" action="${cancelUrl}" style="display:inline;">
+                        <input type="hidden" name="_token" value="${csrf}">
+                        <button type="submit" class="bp-btn bp-btn-sm bp-btn-outline">Cancel</button>
+                    </form>
+                `;
+                div.appendChild(box);
+            }
 
             if (payload && payload.url) {
                 const link = document.createElement('div');
@@ -267,3 +356,150 @@ function formatAiMarkdown(text) {
         .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
         .replace(/`([^`]+)`/g, '<code>$1</code>');
 }
+
+// Smooth KPI Counter Animation (with tabular-nums alignment)
+document.addEventListener('DOMContentLoaded', () => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    document.querySelectorAll('.bp-kpi-val').forEach(el => {
+        const raw = el.textContent.trim();
+        const match = raw.match(/^([+\-\u2212₹$€£\s]*)(\d[\d,]*(?:\.\d+)?)(%?)$/);
+        if (!match) return;
+
+        const prefix = match[1] || '';
+        const numStr = match[2];
+        const suffix = match[3] || '';
+        const target = parseFloat(numStr.replace(/,/g, ''));
+        if (!isFinite(target) || target <= 0) return;
+
+        const decMatch = numStr.match(/\.(\d+)$/);
+        const decimals = decMatch ? decMatch[1].length : 0;
+        const hasCommas = numStr.includes(',');
+        const formatter = hasCommas
+            ? new Intl.NumberFormat('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
+            : new Intl.NumberFormat('en-US', { useGrouping: false, minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+
+        const duration = 720;
+        const start = performance.now();
+        el.classList.add('is-counting');
+
+        const step = now => {
+            const progress = Math.min((now - start) / duration, 1);
+            const eased = 1 - Math.pow(1 - progress, 3);
+            const current = target * eased;
+            el.textContent = prefix + formatter.format(current) + suffix;
+            if (progress < 1) {
+                requestAnimationFrame(step);
+            } else {
+                el.textContent = raw;
+                el.classList.remove('is-counting');
+            }
+        };
+        requestAnimationFrame(step);
+    });
+});
+
+// Live Ambient Aurora Waves + Interactive Particles across Workspace & User Panel
+(function () {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    document.querySelectorAll('.bp-live-canvas').forEach(canvas => {
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        let w = 0, h = 0, pts = [], mx = -999, my = -999, t = 0;
+
+        const resize = () => {
+            w = canvas.width = window.innerWidth;
+            h = canvas.height = window.innerHeight;
+            const count = Math.min(48, Math.max(22, Math.floor((w * h) / 30000)));
+            pts = Array.from({ length: count }, () => ({
+                x: Math.random() * w,
+                y: Math.random() * h,
+                vx: (Math.random() - 0.5) * 0.45,
+                vy: (Math.random() - 0.5) * 0.45,
+                r: Math.random() * 2.4 + 1.4,
+            }));
+        };
+
+        window.addEventListener('resize', resize);
+        window.addEventListener('mousemove', e => {
+            const r = canvas.getBoundingClientRect();
+            mx = e.clientX - r.left;
+            my = e.clientY - r.top;
+        }, { passive: true });
+        window.addEventListener('mouseleave', () => { mx = -999; my = -999; });
+        resize();
+
+        const drawWave = (amp, freq, speed, yOffset, colorTop, colorBottom) => {
+            ctx.beginPath();
+            ctx.moveTo(0, h);
+            for (let x = 0; x <= w; x += 24) {
+                const y = h * yOffset + Math.sin(x * freq + t * speed) * amp + Math.cos(x * freq * 0.6 - t * speed * 0.7) * (amp * 0.5);
+                ctx.lineTo(x, y);
+            }
+            ctx.lineTo(w, h);
+            ctx.closePath();
+            const g = ctx.createLinearGradient(0, h * (yOffset - 0.3), 0, h);
+            g.addColorStop(0, colorTop);
+            g.addColorStop(1, colorBottom);
+            ctx.fillStyle = g;
+            ctx.fill();
+        };
+
+        const draw = () => {
+            t += 0.016;
+            ctx.clearRect(0, 0, w, h);
+            const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+
+            // Flowing Silk Aurora Waves (bold and unmistakable in both Light and Dark mode)
+            if (dark) {
+                drawWave(42, 0.0028, 1.0, 0.62, 'rgba(16, 185, 129, 0.26)', 'rgba(6, 78, 59, 0.03)');
+                drawWave(50, 0.0022, -0.8, 0.72, 'rgba(14, 165, 233, 0.22)', 'rgba(6, 28, 21, 0.03)');
+                drawWave(34, 0.0032, 0.7, 0.82, 'rgba(20, 184, 166, 0.18)', 'rgba(6, 28, 21, 0.02)');
+            } else {
+                drawWave(46, 0.0028, 1.0, 0.58, 'rgba(16, 185, 129, 0.36)', 'rgba(167, 243, 208, 0.05)');
+                drawWave(52, 0.0022, -0.8, 0.69, 'rgba(14, 165, 233, 0.30)', 'rgba(186, 230, 253, 0.05)');
+                drawWave(36, 0.0034, 0.65, 0.80, 'rgba(20, 184, 166, 0.26)', 'rgba(204, 251, 241, 0.04)');
+            }
+
+            // Subtle Compact Cursor Halo
+            if (mx > 0 && my > 0) {
+                const rg = ctx.createRadialGradient(mx, my, 4, mx, my, 75);
+                rg.addColorStop(0, dark ? 'rgba(52, 211, 153, 0.16)' : 'rgba(16, 185, 129, 0.15)');
+                rg.addColorStop(1, 'transparent');
+                ctx.fillStyle = rg;
+                ctx.fillRect(mx - 75, my - 75, 150, 150);
+            }
+
+            const dotColor = dark ? 'rgba(52, 211, 153, 0.72)' : 'rgba(4, 120, 87, 0.56)';
+            const lineBase = dark ? '110, 231, 183' : '4, 120, 87';
+            const alphaScale = dark ? 0.30 : 0.32;
+
+            for (let i = 0; i < pts.length; i++) {
+                const p = pts[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                if (p.x < 0 || p.x > w) p.vx *= -1;
+                if (p.y < 0 || p.y > h) p.vy *= -1;
+
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fillStyle = dotColor;
+                ctx.fill();
+
+                for (let j = i + 1; j < pts.length; j++) {
+                    const q = pts[j];
+                    const d = Math.hypot(p.x - q.x, p.y - q.y);
+                    if (d < 135) {
+                        ctx.beginPath();
+                        ctx.moveTo(p.x, p.y);
+                        ctx.lineTo(q.x, q.y);
+                        ctx.strokeStyle = `rgba(${lineBase}, ${(alphaScale * (1 - d / 135)).toFixed(3)})`;
+                        ctx.lineWidth = 1;
+                        ctx.stroke();
+                    }
+                }
+            }
+            requestAnimationFrame(draw);
+        };
+        draw();
+    });
+})();

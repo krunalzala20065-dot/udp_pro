@@ -32,12 +32,17 @@
                 <option value="{{ $cat }}" @selected(request('category') === $cat)>{{ $cat }}</option>
             @endforeach
         </select>
+        <select name="type" class="bp-select" style="max-width:140px;">
+            <option value="">All Types</option>
+            <option value="product" @selected(request('type') === 'product')>Products</option>
+            <option value="service" @selected(request('type') === 'service')>Services</option>
+        </select>
         <select name="filter" class="bp-select" style="max-width:160px;">
             <option value="">All Stock Levels</option>
             <option value="low_stock" @selected(request('filter') === 'low_stock')>Low Stock Only</option>
         </select>
         <button type="submit" class="bp-btn bp-btn-primary">Filter</button>
-        @if(request()->hasAny(['q', 'category', 'filter', 'status', 'sort']))
+        @if(request()->hasAny(['q', 'category', 'type', 'filter', 'status', 'sort']))
             <a href="{{ route('products.index') }}" class="bp-btn bp-btn-outline">Reset</a>
         @endif
     </form>
@@ -60,8 +65,17 @@
                 <tr>
                     <td><code>{{ $p->sku }}</code></td>
                     <td>
-                        <div style="font-weight:600;">{{ $p->name }}</div>
-                        <div style="font-size:12px;color:var(--bp-text-muted);">Margin: {{ $p->marginPercentage() }}% · Min: {{ $p->low_stock_threshold }} {{ $p->unit }}</div>
+                        <div style="display:flex;align-items:center;gap:10px;">
+                            @if($p->imageUrl())
+                                <img src="{{ $p->imageUrl() }}" alt="{{ $p->name }}" style="width:44px;height:44px;border-radius:10px;object-fit:cover;border:1px solid var(--bp-border);flex-shrink:0;">
+                            @else
+                                <span style="width:44px;height:44px;border-radius:10px;background:var(--bp-emerald-soft);color:var(--bp-primary);display:inline-flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">{{ $p->type === 'service' ? '⚡' : '📦' }}</span>
+                            @endif
+                            <div>
+                                <div style="font-weight:600;">{{ $p->name }} <span class="bp-badge bp-badge-sky" style="font-size:10px;">{{ ucfirst($p->type ?: 'product') }}</span></div>
+                                <div style="font-size:12px;color:var(--bp-text-muted);">Margin: {{ $p->marginPercentage() }}% · Min: {{ $p->low_stock_threshold }} {{ $p->unit }}</div>
+                            </div>
+                        </div>
                     </td>
                     <td><span class="bp-badge bp-badge-slate">{{ $p->category }}</span></td>
                     <td>

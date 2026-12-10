@@ -41,9 +41,12 @@
             <input id="password" type="password" name="password" value="" placeholder="Enter your password" class="bp-input" required>
         </div>
 
-        <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--bp-text-muted);cursor:pointer;">
-            <input type="checkbox" name="remember" value="1"> Keep me signed in
-        </label>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;">
+            <label style="display:flex;align-items:center;gap:8px;color:var(--bp-text-muted);cursor:pointer;">
+                <input type="checkbox" name="remember" value="1"> Keep me signed in
+            </label>
+            <a href="{{ route('password.request') }}" style="font-weight:600;">Forgot Password?</a>
+        </div>
 
         <button type="submit" class="bp-btn bp-btn-primary" style="width:100%;padding:11px;">Sign In to Admin Workspace</button>
     </form>

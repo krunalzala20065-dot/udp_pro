@@ -2,18 +2,25 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\CustomerUpdateMail;
+use App\Mail\InvoiceMail;
 use App\Models\ActivityLog;
 use App\Models\BusinessProfile;
 use App\Models\Customer;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use App\Models\Product;
+use App\Services\GstCalculatorService;
+use App\Services\MessagingService;
 use App\Services\PdfInvoiceService;
+use App\Services\QrCodeGenerator;
 use App\Services\QueryFilterService;
+use App\Services\UpiPaymentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -66,9 +73,11 @@ class InvoiceController extends Controller
             'due_date' => ['required', 'date', 'after_or_equal:issue_date'],
             'tax_rate' => ['required', 'numeric', 'min:0', 'max:50'],
             'discount_amount' => ['nullable', 'numeric', 'min:0'],
+            'place_of_supply' => ['nullable', 'string', 'max:80'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.description' => ['required', 'string', 'max:255'],
+            'items.*.hsn_sac' => ['nullable', 'string', 'max:20'],
             'items.*.product_id' => ['nullable', 'exists:products,id'],
             'items.*.quantity' => ['required', 'integer', 'min:1'],
             'items.*.unit_price' => ['required', 'numeric', 'min:0'],
@@ -86,7 +95,11 @@ class InvoiceController extends Controller
             $taxAmount = round($taxable * ($taxRate / 100), 2);
             $total = round($taxable + $taxAmount, 2);
 
-            $prefix = BusinessProfile::current()->invoice_prefix ?: 'INV-';
+            $profile = BusinessProfile::current();
+            $customer = Customer::find($data['customer_id']);
+            $gst = GstCalculatorService::splitTax($taxAmount, $profile, $customer, $data['place_of_supply'] ?? null);
+
+            $prefix = $profile->invoice_prefix ?: 'INV-';
             $status = \Carbon\Carbon::parse($data['due_date'])->isPast() ? 'overdue' : 'unpaid';
 
             $invoice = Invoice::create([
@@ -99,6 +112,11 @@ class InvoiceController extends Controller
                 'subtotal' => $subtotal,
                 'tax_rate' => $taxRate,
                 'tax_amount' => $taxAmount,
+                'gst_type' => $gst['gst_type'],
+                'cgst_amount' => $gst['cgst_amount'],
+                'sgst_amount' => $gst['sgst_amount'],
+                'igst_amount' => $gst['igst_amount'],
+                'place_of_supply' => $gst['place_of_supply'],
                 'discount_amount' => $discount,
                 'total_amount' => $total,
                 'paid_amount' => 0,
@@ -108,13 +126,18 @@ class InvoiceController extends Controller
             foreach ($data['items'] as $line) {
                 $qty = (int) $line['quantity'];
                 $price = (float) $line['unit_price'];
+                $lineTotal = round($qty * $price, 2);
+                $prod = ! empty($line['product_id']) ? Product::find($line['product_id']) : null;
                 InvoiceItem::create([
                     'invoice_id' => $invoice->id,
-                    'product_id' => $line['product_id'] ?: null,
+                    'product_id' => ! empty($line['product_id']) ? $line['product_id'] : null,
                     'description' => $line['description'],
+                    'hsn_sac' => ($line['hsn_sac'] ?? null) ?: $prod?->hsn_sac,
                     'quantity' => $qty,
                     'unit_price' => $price,
-                    'total_price' => round($qty * $price, 2),
+                    'gst_rate' => $taxRate,
+                    'tax_amount' => round($lineTotal * ($taxRate / 100), 2),
+                    'total_price' => $lineTotal,
                 ]);
             }
 
@@ -123,6 +146,35 @@ class InvoiceController extends Controller
             return $invoice;
         });
 
+        $invoice->load('customer');
+        $cust = $invoice->customer ?: ($invoice->customer_id ? Customer::withoutGlobalScope('business')->find($invoice->customer_id) : null);
+        $profile = BusinessProfile::current();
+        $sym = $profile->currency_symbol ?: '₹';
+        $payUrl = route('pay.show', $invoice->ensurePaymentToken());
+        MessagingService::dispatchEmailEvent(
+            'invoices',
+            $cust?->email,
+            new CustomerUpdateMail(
+                "New Invoice {$invoice->invoice_number} from {$profile->business_name}",
+                "Invoice {$invoice->invoice_number}",
+                $cust?->name ?: 'Customer',
+                "A new invoice ({$invoice->invoice_number}) has been issued by {$profile->business_name}.\nTotal Amount: {$sym}".number_format((float) $invoice->total_amount, 2)."\nDue Date: ".($invoice->due_date?->format('d M Y') ?? 'On Receipt'),
+                'Pay Online via UPI / Download PDF',
+                $payUrl,
+                $profile
+            ),
+            "New invoice email ({$invoice->invoice_number})",
+            $profile
+        );
+        MessagingService::dispatchWhatsAppEvent(
+            'invoices',
+            $cust?->phone,
+            "New Invoice {$invoice->invoice_number} from {$profile->business_name}\nAmount: {$sym}".number_format((float) $invoice->total_amount, 2)."\nDue: ".($invoice->due_date?->format('d M Y') ?? 'On Receipt')."\nPay online: {$payUrl}",
+            $cust?->email,
+            $invoice->customer_id,
+            $profile
+        );
+
         return redirect()->route('invoices.show', $invoice)->with('success', "Invoice {$invoice->invoice_number} created.");
     }
 
@@ -130,16 +182,45 @@ class InvoiceController extends Controller
     {
         $invoice->load(['customer', 'items', 'payments', 'sale']);
         $profile = BusinessProfile::current();
+        $token = $invoice->ensurePaymentToken();
+        $payUrl = route('pay.show', $token);
+        $upiUri = UpiPaymentService::buildUpiUri($invoice, $profile);
+        $qrSvg = QrCodeGenerator::svg(UpiPaymentService::qrPayloadForInvoice($invoice, $profile, $payUrl), 170);
+        $whatsappUrl = UpiPaymentService::whatsappInvoiceUrl($invoice, $profile, $payUrl);
 
-        return view('invoices.show', compact('invoice', 'profile'));
+        return view('invoices.show', compact('invoice', 'profile', 'payUrl', 'upiUri', 'qrSvg', 'whatsappUrl'));
     }
 
     public function print(Invoice $invoice): View
     {
         $invoice->load(['customer', 'items', 'payments']);
         $profile = BusinessProfile::current();
+        $token = $invoice->ensurePaymentToken();
+        $payUrl = route('pay.show', $token);
+        $upiUri = UpiPaymentService::buildUpiUri($invoice, $profile);
+        $qrSvg = $upiUri ? QrCodeGenerator::svg($upiUri, 120) : null;
 
-        return view('invoices.print', compact('invoice', 'profile'));
+        return view('invoices.print', compact('invoice', 'profile', 'payUrl', 'upiUri', 'qrSvg'));
+    }
+
+    public function sendEmail(Invoice $invoice, PdfInvoiceService $pdfService): RedirectResponse
+    {
+        $invoice->load(['customer', 'items']);
+        $recipient = trim((string) ($invoice->customer?->email ?? ''));
+        if ($recipient === '') {
+            return back()->with('error', 'Customer email address is missing. Add an email on the customer profile first.');
+        }
+
+        $profile = BusinessProfile::current();
+        $payUrl = route('pay.show', $invoice->ensurePaymentToken());
+        $pdfBinary = $pdfService->generateInvoicePdf($invoice);
+
+        Mail::to($recipient)->send(new InvoiceMail($invoice, $profile, $payUrl, $pdfBinary));
+
+        $invoice->update(['emailed_at' => now()]);
+        ActivityLog::record('invoices', 'emailed', "Emailed Tax Invoice {$invoice->invoice_number} PDF & payment link to {$recipient}.");
+
+        return back()->with('success', "Invoice PDF & payment link sent to {$recipient}.");
     }
 
     public function downloadPdf(Invoice $invoice, PdfInvoiceService $pdfService): Response
