@@ -41,11 +41,13 @@ if [ -z "${APP_URL:-}" ] && [ -n "${RAILWAY_PUBLIC_DOMAIN:-}" ]; then
     export APP_URL="https://${RAILWAY_PUBLIC_DOMAIN}"
 fi
 
-# Generate a runtime .env fallback key only if APP_KEY is omitted in Railway Variables
-if [ ! -f .env ]; then
-    cp .env.example .env
-fi
-if [ -z "${APP_KEY:-}" ]; then
+# Never shadow Railway environment variables with a blank .env.example; generate .env only if APP_KEY is absent
+if [ -n "${APP_KEY:-}" ]; then
+    rm -f .env
+else
+    if [ ! -f .env ]; then
+        cp .env.example .env
+    fi
     php artisan key:generate --force --no-interaction
 fi
 
@@ -66,4 +68,4 @@ done
 php artisan db:seed --force --no-interaction || true
 
 echo "[BizPilot] Starting HTTP server on port ${PORT:-8080}..."
-exec php artisan serve --host=0.0.0.0 --port="${PORT:-8080}"
+exec php artisan serve --host=0.0.0.0 --port="${PORT:-8080}" --no-reload
