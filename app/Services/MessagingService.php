@@ -19,6 +19,19 @@ class MessagingService
      */
     public static function sendRawMail(string $toEmail, string $subject, string $body): array
     {
+        $profile = BusinessProfile::current();
+        $driver = self::effectiveMailDriver($profile);
+        if (in_array($driver, ['brevo', 'resend', 'email_webhook'], true)) {
+            return self::dispatchHttpsEmail(
+                $driver,
+                $toEmail,
+                $subject,
+                nl2br(e($body)),
+                "Raw email '{$subject}'",
+                $profile
+            );
+        }
+
         $mailer = (string) config('mail.default', 'log');
         try {
             Mail::raw($body, function ($msg) use ($toEmail, $subject) {
@@ -35,12 +48,21 @@ class MessagingService
     }
 
     /**
-     * Send a Laravel Mailable safely.
+     * Send a Laravel Mailable safely (via HTTPS API when configured for Railway/cloud, else Laravel Mail).
      *
      * @return array{ok: bool, mailer: string, message: string}
      */
     public static function sendMailable(string $toEmail, Mailable $mailable, string $summary): array
     {
+        $profile = BusinessProfile::current();
+        $driver = self::effectiveMailDriver($profile);
+        if (in_array($driver, ['brevo', 'resend', 'email_webhook'], true)) {
+            $subject = $mailable->envelope()->subject ?? ($mailable->mailSubject ?? $summary);
+            $html = $mailable->render();
+
+            return self::dispatchHttpsEmail($driver, $toEmail, (string) $subject, $html, $summary, $profile);
+        }
+
         $mailer = (string) config('mail.default', 'log');
         try {
             Mail::to($toEmail)->send($mailable);
@@ -52,6 +74,109 @@ class MessagingService
 
             return ['ok' => false, 'mailer' => $mailer, 'message' => $e->getMessage()];
         }
+    }
+
+    public static function effectiveMailDriver(?BusinessProfile $profile = null): string
+    {
+        $profile ??= BusinessProfile::current();
+        $configured = strtolower((string) ($profile->mail_settings['mailer'] ?? ''));
+
+        return $configured !== '' ? $configured : (string) config('mail.default', 'log');
+    }
+
+    /**
+     * Send transactional HTML email over HTTPS (port 443) for cloud platforms like Railway Free/Hobby.
+     *
+     * @return array{ok: bool, mailer: string, message: string}
+     */
+    private static function dispatchHttpsEmail(
+        string $driver,
+        string $toEmail,
+        string $subject,
+        string $html,
+        string $summary,
+        BusinessProfile $profile
+    ): array {
+        $mailCfg = $profile->mail_settings ?? [];
+        $fromEmail = trim((string) ($mailCfg['from_address'] ?? config('mail.from.address', 'noreply@bizpilot.local')));
+        $fromName = trim((string) ($mailCfg['from_name'] ?? $profile->business_name ?? 'BizPilot'));
+        $apiKeyOrPass = trim((string) ($mailCfg['password'] ?? ''));
+        $hostOrUrl = trim((string) ($mailCfg['host'] ?? ''));
+
+        try {
+            if ($driver === 'brevo') {
+                if ($apiKeyOrPass === '' || $fromEmail === '') {
+                    return ['ok' => false, 'mailer' => 'brevo', 'message' => 'Brevo API Key (in Password field) and From Email are required.'];
+                }
+                $res = Http::withHeaders([
+                    'api-key' => $apiKeyOrPass,
+                    'accept' => 'application/json',
+                ])->timeout(12)->post('https://api.brevo.com/v3/smtp/email', [
+                    'sender' => ['name' => $fromName, 'email' => $fromEmail],
+                    'to' => [['email' => $toEmail]],
+                    'subject' => $subject,
+                    'htmlContent' => $html,
+                ]);
+                if ($res->successful()) {
+                    ActivityLog::record('messaging', 'email_sent', "{$summary} -> {$toEmail} (brevo HTTPS).");
+
+                    return ['ok' => true, 'mailer' => 'brevo', 'message' => "Sent to {$toEmail} via Brevo HTTPS API."];
+                }
+                $err = 'Brevo API error (HTTP '.$res->status().'): '.($res->json('message') ?? $res->body());
+                ActivityLog::record('messaging', 'email_failed', "{$summary} failed: {$err}");
+
+                return ['ok' => false, 'mailer' => 'brevo', 'message' => $err];
+            }
+
+            if ($driver === 'resend') {
+                if ($apiKeyOrPass === '' || $fromEmail === '') {
+                    return ['ok' => false, 'mailer' => 'resend', 'message' => 'Resend API Key (in Password field) and From Email are required.'];
+                }
+                $res = Http::withToken($apiKeyOrPass)->timeout(12)->post('https://api.resend.com/emails', [
+                    'from' => "{$fromName} <{$fromEmail}>",
+                    'to' => [$toEmail],
+                    'subject' => $subject,
+                    'html' => $html,
+                ]);
+                if ($res->successful()) {
+                    ActivityLog::record('messaging', 'email_sent', "{$summary} -> {$toEmail} (resend HTTPS).");
+
+                    return ['ok' => true, 'mailer' => 'resend', 'message' => "Sent to {$toEmail} via Resend HTTPS API."];
+                }
+                $err = 'Resend API error (HTTP '.$res->status().'): '.($res->json('message') ?? $res->body());
+                ActivityLog::record('messaging', 'email_failed', "{$summary} failed: {$err}");
+
+                return ['ok' => false, 'mailer' => 'resend', 'message' => $err];
+            }
+
+            if ($driver === 'email_webhook') {
+                if ($hostOrUrl === '' || ! filter_var($hostOrUrl, FILTER_VALIDATE_URL)) {
+                    return ['ok' => false, 'mailer' => 'email_webhook', 'message' => 'Paste a valid Google Apps Script / HTTPS Webhook URL in the Host/URL box.'];
+                }
+                $res = Http::timeout(15)->post($hostOrUrl, [
+                    'to' => $toEmail,
+                    'subject' => $subject,
+                    'html' => $html,
+                    'fromName' => $fromName,
+                    'secret' => $apiKeyOrPass,
+                ]);
+                if ($res->successful()) {
+                    ActivityLog::record('messaging', 'email_sent', "{$summary} -> {$toEmail} (email_webhook).");
+
+                    return ['ok' => true, 'mailer' => 'email_webhook', 'message' => "Sent to {$toEmail} via Gmail HTTPS Relay."];
+                }
+                $err = 'Email Webhook error (HTTP '.$res->status().').';
+                ActivityLog::record('messaging', 'email_failed', "{$summary} failed: {$err}");
+
+                return ['ok' => false, 'mailer' => 'email_webhook', 'message' => $err];
+            }
+        } catch (\Throwable $e) {
+            ActivityLog::record('messaging', 'email_failed', "{$summary} failed: ".$e->getMessage());
+
+            return ['ok' => false, 'mailer' => $driver, 'message' => $e->getMessage()];
+        }
+
+        return ['ok' => false, 'mailer' => $driver, 'message' => 'Unsupported HTTPS mail driver.'];
     }
 
     public static function isAutoEmailEnabled(string $event, ?BusinessProfile $profile = null): bool

@@ -433,8 +433,8 @@ class AdminOpsController extends Controller
             'favicon_file' => ['nullable', 'image', 'mimes:jpg,jpeg,png,ico,webp', 'max:1024'],
             'session_timeout_mins' => ['nullable', 'integer', 'min:15', 'max:1440'],
             'support_sla_hours' => ['nullable', 'integer', 'min:1', 'max:168'],
-            'mail_mailer' => ['nullable', Rule::in(['log', 'smtp', 'sendmail', 'array'])],
-            'mail_host' => ['nullable', 'string', 'max:150'],
+            'mail_mailer' => ['nullable', Rule::in(['log', 'smtp', 'sendmail', 'array', 'brevo', 'resend', 'email_webhook'])],
+            'mail_host' => ['nullable', 'string', 'max:350'],
             'mail_port' => ['nullable', 'integer', 'min:1', 'max:65535'],
             'mail_encryption' => ['nullable', Rule::in(['tls', 'ssl', 'none'])],
             'mail_username' => ['nullable', 'string', 'max:150'],
@@ -585,7 +585,7 @@ class AdminOpsController extends Controller
         ]);
 
         $profile = BusinessProfile::current();
-        $mailer = (string) config('mail.default', 'log');
+        $mailer = MessagingService::effectiveMailDriver($profile);
         $res = MessagingService::sendMailable(
             $data['test_email'],
             new CustomerUpdateMail(

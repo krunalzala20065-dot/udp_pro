@@ -1832,4 +1832,59 @@ class BizPilotPlatformTest extends TestCase
         $this->assertNull($product->image_path);
         $this->assertFileDoesNotExist($oldFile);
     }
+
+    public function test_https_email_drivers_for_railway_cloud(): void
+    {
+        $admin = $this->createUser('admin');
+        Http::fake([
+            'https://script.google.com/*' => Http::response(['ok' => true], 200),
+            'https://api.brevo.com/*' => Http::response(['messageId' => '<brevo-test>'], 201),
+        ]);
+
+        // 1. Gmail Apps Script HTTPS Relay driver (works over port 443 without SMTP)
+        $this->actingAs($admin)->put('/admin/settings', [
+            'business_name' => 'BizPilot Cloud',
+            'app_version' => '2.2.0',
+            'mail_controls_present' => 1,
+            'mail_mailer' => 'email_webhook',
+            'mail_host' => 'https://script.google.com/macros/s/AKfycbTest/exec',
+            'mail_password' => 'relay-secret-123',
+            'mail_from_address' => 'krunalzala20065@gmail.com',
+            'mail_auto_enabled' => 1,
+            'mail_events' => ['welcome' => 1, 'orders' => 1, 'invoices' => 1, 'payments' => 1, 'tickets' => 1, 'inquiries' => 1, 'reminders' => 1],
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->actingAs($admin)->post('/admin/settings/test-email', [
+            'test_email' => 'customer@example.in',
+        ])->assertRedirect()->assertSessionHas('success');
+
+        Http::assertSent(fn ($req) => $req->url() === 'https://script.google.com/macros/s/AKfycbTest/exec'
+            && $req['to'] === 'customer@example.in'
+            && $req['secret'] === 'relay-secret-123'
+            && str_contains($req['html'], 'SMTP &amp; Mail Delivery Test'));
+
+        // 2. Brevo Free HTTPS API driver
+        $this->actingAs($admin)->put('/admin/settings', [
+            'business_name' => 'BizPilot Cloud',
+            'app_version' => '2.2.0',
+            'mail_controls_present' => 1,
+            'mail_mailer' => 'brevo',
+            'mail_password' => 'xkeysib-test-brevo-key',
+            'mail_from_address' => 'krunalzala20065@gmail.com',
+            'mail_auto_enabled' => 1,
+            'mail_events' => ['welcome' => 1],
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->actingAs($admin)->post('/admin/users', [
+            'name' => 'Cloud Signup',
+            'email' => 'cloudsignup@example.in',
+            'role' => 'user',
+            'status' => 'active',
+            'password' => 'password123',
+        ])->assertRedirect();
+
+        Http::assertSent(fn ($req) => $req->url() === 'https://api.brevo.com/v3/smtp/email'
+            && $req['to'][0]['email'] === 'cloudsignup@example.in'
+            && $req->hasHeader('api-key', 'xkeysib-test-brevo-key'));
+    }
 }

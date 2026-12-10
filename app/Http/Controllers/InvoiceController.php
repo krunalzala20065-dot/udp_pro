@@ -215,7 +215,14 @@ class InvoiceController extends Controller
         $payUrl = route('pay.show', $invoice->ensurePaymentToken());
         $pdfBinary = $pdfService->generateInvoicePdf($invoice);
 
-        Mail::to($recipient)->send(new InvoiceMail($invoice, $profile, $payUrl, $pdfBinary));
+        $res = MessagingService::sendMailable(
+            $recipient,
+            new InvoiceMail($invoice, $profile, $payUrl, $pdfBinary),
+            "Tax Invoice {$invoice->invoice_number}"
+        );
+        if (! $res['ok']) {
+            return back()->with('error', 'Failed to send invoice email: '.$res['message']);
+        }
 
         $invoice->update(['emailed_at' => now()]);
         ActivityLog::record('invoices', 'emailed', "Emailed Tax Invoice {$invoice->invoice_number} PDF & payment link to {$recipient}.");

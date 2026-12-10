@@ -54,10 +54,10 @@ class SetLocaleAndRuntimeConfig
                 $profile = BusinessProfile::current();
                 if ($profile && $profile->exists) {
                     $mail = $profile->mail_settings ?? [];
-                    if (! empty($mail['mailer'])) {
+                    if (! empty($mail['mailer']) && in_array($mail['mailer'], ['log', 'smtp', 'sendmail', 'array'], true)) {
                         config(['mail.default' => $mail['mailer']]);
                     }
-                    if (! empty($mail['host'])) {
+                    if (($mail['mailer'] ?? '') === 'smtp' && ! empty($mail['host'])) {
                         $enc = (string) ($mail['encryption'] ?? 'tls');
                         config([
                             'mail.mailers.smtp.host' => $mail['host'],

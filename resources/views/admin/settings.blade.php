@@ -59,7 +59,9 @@
                 $mail = $profile->mail_settings ?? [];
                 $wa = $profile->whatsapp_settings ?? [];
                 $ai = $profile->ai_settings ?? [];
-                $mailLive = ($mail['mailer'] ?? 'log') === 'smtp' && ! empty($mail['host']) && ! empty($mail['username']);
+                $mailDriver = $mail['mailer'] ?? 'log';
+                $mailLive = in_array($mailDriver, ['brevo', 'resend', 'email_webhook'], true)
+                    || ($mailDriver === 'smtp' && ! empty($mail['host']) && ! empty($mail['username']));
                 $mailEvents = $mail['events'] ?? [
                     'welcome' => true,
                     'orders' => true,
@@ -71,28 +73,34 @@
                 ];
             @endphp
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-                <strong style="font-size:13.5px;color:var(--bp-primary);">Live Email (SMTP) Configuration — Free via Gmail</strong>
-                <div style="display:flex;gap:6px;align-items:center;">
+                <strong style="font-size:13.5px;color:var(--bp-primary);">Live Email Configuration (SMTP / Cloud HTTPS)</strong>
+                <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
                     <span class="bp-badge {{ $mailLive ? 'bp-badge-success' : 'bp-badge-muted' }}">
-                        {{ $mailLive ? 'LIVE SMTP ACTIVE' : 'LOCAL LOG MODE' }}
+                        {{ $mailLive ? 'LIVE EMAIL ('.strtoupper($mailDriver).')' : 'LOCAL LOG MODE' }}
                     </span>
                     <button type="button" class="bp-btn bp-btn-sm bp-btn-soft" onclick="document.querySelector('[name=mail_mailer]').value='smtp';document.querySelector('[name=mail_host]').value='smtp.gmail.com';document.querySelector('[name=mail_port]').value='587';document.querySelector('[name=mail_encryption]').value='tls';">Use Gmail Preset</button>
                 </div>
+            </div>
+            <div style="background:var(--bp-sky-soft);color:#0c4a6e;border:1px solid rgba(2,132,199,0.22);padding:8px 11px;border-radius:8px;font-size:12px;">
+                <strong>Cloud / Railway Tip:</strong> Railway's Free Trial blocks SMTP ports (<code>587/465</code>). On Railway, choose <strong>Gmail Apps Script Relay</strong> or <strong>Brevo Free HTTPS API</strong> (sends over port <code>443</code>!).
             </div>
             <input type="hidden" name="mail_controls_present" value="1">
             <div class="bp-form-grid">
                 <div class="bp-field">
                     <label class="bp-label">Mail Driver</label>
                     <select name="mail_mailer" class="bp-select">
-                        <option value="log" @selected(($mail['mailer'] ?? 'log') === 'log')>Local Log (Safe Testing)</option>
-                        <option value="smtp" @selected(($mail['mailer'] ?? '') === 'smtp')>Live SMTP Server (Gmail / Custom)</option>
-                        <option value="sendmail" @selected(($mail['mailer'] ?? '') === 'sendmail')>Sendmail</option>
+                        <option value="log" @selected($mailDriver === 'log')>Local Log (Safe Testing)</option>
+                        <option value="smtp" @selected($mailDriver === 'smtp')>Live SMTP Server (Local PC / Pro)</option>
+                        <option value="email_webhook" @selected($mailDriver === 'email_webhook')>Gmail Apps Script HTTPS Relay (Railway Free ✅)</option>
+                        <option value="brevo" @selected($mailDriver === 'brevo')>Brevo Free HTTPS API (Railway Free ✅)</option>
+                        <option value="resend" @selected($mailDriver === 'resend')>Resend HTTPS API (Railway Free ✅)</option>
+                        <option value="sendmail" @selected($mailDriver === 'sendmail')>Sendmail</option>
                     </select>
                 </div>
                 <div class="bp-field">
-                    <label class="bp-label">SMTP Host &amp; Port</label>
+                    <label class="bp-label">SMTP Host / Apps Script Webhook URL &amp; Port</label>
                     <div style="display:flex;gap:6px;">
-                        <input type="text" name="mail_host" placeholder="smtp.gmail.com" value="{{ old('mail_host', $mail['host'] ?? '') }}" class="bp-input">
+                        <input type="text" name="mail_host" placeholder="smtp.gmail.com OR https://script.google.com/macros/s/..." value="{{ old('mail_host', $mail['host'] ?? '') }}" class="bp-input">
                         <input type="number" name="mail_port" placeholder="587" value="{{ old('mail_port', $mail['port'] ?? 587) }}" class="bp-input" style="max-width:90px;">
                     </div>
                 </div>
@@ -103,8 +111,8 @@
                     <input type="text" name="mail_username" autocomplete="off" placeholder="you@gmail.com" value="{{ old('mail_username', $mail['username'] ?? '') }}" class="bp-input">
                 </div>
                 <div class="bp-field">
-                    <label class="bp-label">SMTP Password (blank keeps saved)</label>
-                    <input type="password" name="mail_password" autocomplete="new-password" placeholder="{{ !empty($mail['password']) ? '•••••••• (Configured)' : '16-letter Gmail App Password' }}" class="bp-input">
+                    <label class="bp-label">App Password / API Key / Relay Secret (blank keeps saved)</label>
+                    <input type="password" name="mail_password" autocomplete="new-password" placeholder="{{ !empty($mail['password']) ? '•••••••• (Configured)' : 'Gmail App Password OR Brevo/Resend API Key' }}" class="bp-input">
                 </div>
             </div>
             <div class="bp-form-grid">
