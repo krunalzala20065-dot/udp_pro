@@ -319,7 +319,7 @@ a:hover {
 .bp-live-bg {
     position: fixed;
     inset: 0;
-    z-index: 0;
+    z-index: -1;
     pointer-events: none;
     overflow: hidden;
 }
@@ -753,7 +753,6 @@ a:hover {
     margin: 0 auto;
     padding: 24px 24px 56px;
     position: relative;
-    z-index: 1;
 }
 
 .bp-user-hero {
@@ -2182,11 +2181,24 @@ a:hover {
     .bp-item-card { padding: 10px; gap: 8px; border-radius: 16px; }
     .bp-item-media { height: 118px; border-radius: 12px; }
     .bp-item-media.is-placeholder { height: 86px; }
+    .bp-item-pills { top: 7px; left: 7px; right: 7px; gap: 4px; }
+    .bp-pill-overlay, .bp-pill-dark {
+        font-size: 9.5px;
+        padding: 3px 7px;
+        max-width: 49%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
     .bp-item-desc-mobile-hide { display: none; }
     .bp-item-card-footer {
         flex-direction: column;
         align-items: stretch !important;
         gap: 8px !important;
+    }
+    .bp-stepper-inline {
+        width: 100%;
+        justify-content: space-between;
     }
 }
 
