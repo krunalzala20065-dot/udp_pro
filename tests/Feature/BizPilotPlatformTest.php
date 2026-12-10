@@ -1837,7 +1837,9 @@ class BizPilotPlatformTest extends TestCase
     {
         $admin = $this->createUser('admin');
         Http::fake([
-            'https://script.google.com/*' => Http::response(['ok' => true], 200),
+            'https://script.google.com/macros/s/AKfycbTest/*' => Http::response(['ok' => true], 200),
+            'https://script.google.com/macros/s/AKfycbFail/*' => Http::response('forbidden', 200),
+            'https://script.google.com/macros/s/AKfycbHtml/*' => Http::response('<!doctype html><html>Sign in</html>', 200),
             'https://api.brevo.com/*' => Http::response(['messageId' => '<brevo-test>'], 201),
         ]);
 
@@ -1886,5 +1888,34 @@ class BizPilotPlatformTest extends TestCase
         Http::assertSent(fn ($req) => $req->url() === 'https://api.brevo.com/v3/smtp/email'
             && $req['to'][0]['email'] === 'cloudsignup@example.in'
             && $req->hasHeader('api-key', 'xkeysib-test-brevo-key'));
+
+        // 3. Detect Google Apps Script returning HTTP 200 "forbidden" or HTML login page instead of silently claiming success
+        $this->actingAs($admin)->put('/admin/settings', [
+            'business_name' => 'BizPilot Cloud',
+            'app_version' => '2.2.0',
+            'mail_controls_present' => 1,
+            'mail_mailer' => 'email_webhook',
+            'mail_host' => 'https://script.google.com/macros/s/AKfycbFail/exec',
+            'mail_password' => 'wrong-secret',
+            'mail_from_address' => 'krunalzala20065@gmail.com',
+        ])->assertRedirect();
+
+        $this->actingAs($admin)->post('/admin/settings/test-email', [
+            'test_email' => 'customer@example.in',
+        ])->assertRedirect()->assertSessionHas('error');
+
+        $this->actingAs($admin)->put('/admin/settings', [
+            'business_name' => 'BizPilot Cloud',
+            'app_version' => '2.2.0',
+            'mail_controls_present' => 1,
+            'mail_mailer' => 'email_webhook',
+            'mail_host' => 'https://script.google.com/macros/s/AKfycbHtml/exec',
+            'mail_password' => 'relay-secret-123',
+            'mail_from_address' => 'krunalzala20065@gmail.com',
+        ])->assertRedirect();
+
+        $this->actingAs($admin)->post('/admin/settings/test-email', [
+            'test_email' => 'customer@example.in',
+        ])->assertRedirect()->assertSessionHas('error');
     }
 }

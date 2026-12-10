@@ -165,7 +165,22 @@ class MessagingService
                     'fromName' => $fromName,
                     'secret' => $apiKeyOrPass,
                 ]);
+                $rawBody = trim((string) $res->body());
+                $lowerBody = strtolower($rawBody);
                 if ($res->successful()) {
+                    if ($lowerBody === 'forbidden' || str_contains($lowerBody, '"forbidden"')) {
+                        $err = 'Google Apps Script returned "forbidden" — your Relay Secret in Settings does not match d.secret in Apps Script.';
+                        ActivityLog::record('messaging', 'email_failed', "{$summary} failed: {$err}");
+
+                        return ['ok' => false, 'mailer' => 'email_webhook', 'message' => $err];
+                    }
+                    if (str_contains($lowerBody, '<html') || str_contains($lowerBody, '<!doctype')) {
+                        $err = 'Google Apps Script returned a Google login/error page — set "Who has access" to "Anyone" and Deploy > Manage deployments > New version.';
+                        ActivityLog::record('messaging', 'email_failed', "{$summary} failed: {$err}");
+
+                        return ['ok' => false, 'mailer' => 'email_webhook', 'message' => $err];
+                    }
+
                     ActivityLog::record('messaging', 'email_sent', "{$summary} -> {$toEmail} (email_webhook).");
 
                     return ['ok' => true, 'mailer' => 'email_webhook', 'message' => "Sent to {$toEmail} via Gmail HTTPS Relay."];
