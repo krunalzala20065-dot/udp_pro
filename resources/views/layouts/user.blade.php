@@ -62,7 +62,7 @@
                 <option value="hi" @selected(app()->getLocale() === 'hi')>हिंदी</option>
                 <option value="es" @selected(app()->getLocale() === 'es')>ES</option>
             </select>
-            <button type="button" id="bpThemeToggle" class="bp-btn bp-btn-sm bp-btn-outline bp-hide-mobile">☀️ Light</button>
+            <button type="button" id="bpThemeToggle" class="bp-btn bp-btn-sm bp-btn-outline">☀️ Light</button>
             <a href="{{ route('user.profile') }}" class="bp-hide-mobile" style="display:flex;align-items:center;gap:8px;text-decoration:none;padding:3px 10px 3px 4px;border-radius:999px;background:var(--bp-surface);border:1px solid var(--bp-border);" title="Profile & Security">
                 <x-user-avatar :user="$user" :size="28" :font-size="11" />
                 <span style="font-size:12.5px;font-weight:700;color:var(--bp-text);">{{ $user->name }}</span>
