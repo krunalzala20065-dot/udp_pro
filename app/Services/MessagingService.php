@@ -153,6 +153,11 @@ class MessagingService
                 if ($hostOrUrl === '' || ! filter_var($hostOrUrl, FILTER_VALIDATE_URL)) {
                     return ['ok' => false, 'mailer' => 'email_webhook', 'message' => 'Paste a valid Google Apps Script / HTTPS Webhook URL in the Host/URL box.'];
                 }
+                $targetHost = parse_url($hostOrUrl, PHP_URL_HOST);
+                $appHost = parse_url((string) config('app.url'), PHP_URL_HOST);
+                if ($targetHost && ($targetHost === $appHost || str_contains($hostOrUrl, '/admin/settings'))) {
+                    return ['ok' => false, 'mailer' => 'email_webhook', 'message' => 'Webhook URL cannot point to BizPilot itself — paste your Google Apps Script URL (https://script.google.com/macros/s/.../exec).'];
+                }
                 $res = Http::timeout(15)->post($hostOrUrl, [
                     'to' => $toEmail,
                     'subject' => $subject,
