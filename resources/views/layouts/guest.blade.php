@@ -52,6 +52,13 @@
         <div class="bp-auth-panel-bg" aria-hidden="true"></div>
         <div class="bp-auth-panel-bg2" aria-hidden="true"></div>
         <div class="bp-auth-card">
+            <div class="bp-mobile-auth-brand">
+                <div class="bp-brand-logo" style="width:36px;height:36px;font-size:14px;">BP</div>
+                <div>
+                    <div style="font-weight:800;font-size:15px;color:var(--bp-text);">{{ $businessProfile->business_name ?? 'BizPilot' }}</div>
+                    <div style="font-size:11px;color:var(--bp-primary);font-weight:600;">@yield('hero_badge', 'Operations & Customer Portal')</div>
+                </div>
+            </div>
             @yield('content')
         </div>
     </main>

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>User Self-Service Portal · {{ $profile->business_name }}</title>
-    <link rel="stylesheet" href="{{ asset('css/bizpilot.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/bizpilot.css') }}?v={{ @filemtime(public_path('css/bizpilot.css')) }}">
 </head>
 <body>
 @php $sym = $profile->currency_symbol ?? '₹'; @endphp
