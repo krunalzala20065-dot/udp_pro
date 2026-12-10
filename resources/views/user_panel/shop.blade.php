@@ -48,46 +48,44 @@
     @csrf
     <input type="hidden" name="from_user_panel" value="1">
     <div class="bp-grid bp-grid-sidebar">
-        <div class="bp-card">
-            <div class="bp-card-head">
-                <h2 class="bp-card-title">Catalog ({{ $products->count() }})</h2>
-                <span class="bp-badge bp-badge-emerald">Tax: {{ number_format((float)($profile->default_tax_rate ?? 18), 1) }}%</span>
+            <div class="bp-catalog-grid" style="margin-bottom:16px;">
+                @forelse($products as $p)
+                    @php $isFav = in_array($p->id, $favoriteIds ?? [], true); @endphp
+                    <div class="bp-item-card">
+                        <div class="bp-item-media">
+                            @if($p->imageUrl())
+                                <img src="{{ $p->imageUrl() }}" alt="{{ $p->name }}">
+                            @else
+                                <span style="font-size:40px;opacity:0.85;">{{ $p->type === 'service' ? '⚡' : '📦' }}</span>
+                            @endif
+                            <div class="bp-item-pills">
+                                <span class="bp-pill-overlay">{{ $p->category ?: 'Catalog' }}</span>
+                                <span class="bp-pill-dark">{{ $p->stock_quantity }} {{ $p->unit }}</span>
+                            </div>
+                            <button type="submit" form="bpFavForm-{{ $p->id }}" style="position:absolute;bottom:10px;right:10px;width:34px;height:34px;border-radius:999px;background:rgba(11,12,16,0.75);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,0.18);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:15px;" title="{{ $isFav ? 'Remove from Saved' : 'Save Favorite' }}">{{ $isFav ? '❤️' : '🤍' }}</button>
+                        </div>
+                        <div style="flex:1;display:flex;flex-direction:column;gap:4px;">
+                            <div style="font-size:11px;font-weight:700;color:var(--bp-text-muted);">{{ $p->sku }}</div>
+                            <h3 class="bp-serif" style="margin:0;font-size:17.5px;font-weight:700;color:var(--bp-text);line-height:1.25;">{{ $p->name }}</h3>
+                            @if($p->description)
+                                <p style="margin:2px 0 0;font-size:12px;color:var(--bp-text-muted);">{{ \Illuminate\Support\Str::limit($p->description, 80) }}</p>
+                            @endif
+                        </div>
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:10px;border-top:1px solid var(--bp-border);">
+                            <div class="bp-serif" style="font-size:19px;font-weight:700;color:var(--bp-primary);">{{ $sym }}{{ number_format((float)$p->selling_price, 2) }}</div>
+                            <div style="display:inline-flex;align-items:center;gap:4px;background:var(--bp-bg);border:1.5px solid var(--bp-border);border-radius:11px;padding:3px;">
+                                <button type="button" class="bp-btn bp-btn-sm bp-btn-outline bp-qty-minus" style="padding:4px 8px;border:none;">−</button>
+                                <input type="number" name="quantities[{{ $p->id }}]" value="0" min="0" max="{{ $p->stock_quantity }}" data-price="{{ $p->selling_price }}" class="bp-input bp-portal-qty" style="width:48px;text-align:center;padding:4px 2px;border:none;background:transparent;">
+                                <button type="button" class="bp-btn bp-btn-sm bp-btn-outline bp-qty-plus" style="padding:4px 8px;border:none;">+</button>
+                            </div>
+                        </div>
+                    </div>
+                @empty
+                    <div class="bp-card" style="grid-column:1 / -1;">
+                        <div class="bp-empty">No in-stock items match your filter.</div>
+                    </div>
+                @endforelse
             </div>
-            <div class="bp-table-wrap">
-                <table class="bp-table">
-                    <thead><tr><th>Product / Service</th><th>Category</th><th>Stock</th><th>Unit Price</th><th style="width:105px;">Qty</th></tr></thead>
-                    <tbody>
-                    @forelse($products as $p)
-                        @php $isFav = in_array($p->id, $favoriteIds ?? [], true); @endphp
-                        <tr>
-                            <td>
-                                <div style="display:flex;align-items:center;gap:10px;">
-                                    <button type="submit" form="bpFavForm-{{ $p->id }}" class="bp-btn bp-btn-sm bp-btn-outline" style="padding:3px 8px;" title="{{ $isFav ? 'Remove from Saved' : 'Save Favorite' }}">{{ $isFav ? '❤️' : '🤍' }}</button>
-                                    @if($p->imageUrl())
-                                        <img src="{{ $p->imageUrl() }}" alt="{{ $p->name }}" style="width:52px;height:52px;border-radius:12px;object-fit:cover;border:1px solid var(--bp-border);flex-shrink:0;">
-                                    @else
-                                        <span style="width:52px;height:52px;border-radius:12px;background:var(--bp-emerald-soft);color:var(--bp-primary);display:inline-flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;">{{ $p->type === 'service' ? '⚡' : '📦' }}</span>
-                                    @endif
-                                    <div>
-                                        <div style="font-weight:700;">{{ $p->name }}</div>
-                                        <div style="font-size:12px;color:var(--bp-text-muted);">{{ $p->sku }} · {{ $p->description }}</div>
-                                    </div>
-                                </div>
-                            </td>
-                            <td><span class="bp-badge bp-badge-slate">{{ $p->category }}</span></td>
-                            <td><span class="bp-badge bp-badge-emerald">{{ $p->stock_quantity }} {{ $p->unit }}</span></td>
-                            <td style="font-weight:700;">{{ $sym }}{{ number_format((float)$p->selling_price, 2) }}</td>
-                            <td>
-                                <input type="number" name="quantities[{{ $p->id }}]" value="0" min="0" max="{{ $p->stock_quantity }}" data-price="{{ $p->selling_price }}" class="bp-input bp-portal-qty" style="padding:6px 8px;">
-                            </td>
-                        </tr>
-                    @empty
-                        <tr><td colspan="5" style="text-align:center;padding:24px;color:var(--bp-text-muted);">No in-stock items match your filter.</td></tr>
-                    @endforelse
-                    </tbody>
-                </table>
-            </div>
-        </div>
 
         <div class="bp-card" style="height:fit-content;">
             <div class="bp-card-head"><h2 class="bp-card-title">Checkout Summary</h2></div>
@@ -192,6 +190,23 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     inputs.forEach(inp => inp.addEventListener('input', () => (couponInput?.value || '').trim() ? validateCoupon() : updateTotals()));
+    document.querySelectorAll('.bp-qty-plus').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const inp = btn.parentElement.querySelector('.bp-portal-qty');
+            if (!inp) return;
+            const max = parseInt(inp.getAttribute('max') || '9999', 10);
+            inp.value = Math.min(max, (parseInt(inp.value || '0', 10) || 0) + 1);
+            inp.dispatchEvent(new Event('input'));
+        });
+    });
+    document.querySelectorAll('.bp-qty-minus').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const inp = btn.parentElement.querySelector('.bp-portal-qty');
+            if (!inp) return;
+            inp.value = Math.max(0, (parseInt(inp.value || '0', 10) || 0) - 1);
+            inp.dispatchEvent(new Event('input'));
+        });
+    });
     applyBtn?.addEventListener('click', validateCoupon);
     document.querySelectorAll('.bp-coupon-chip').forEach(c => c.addEventListener('click', () => {
         couponInput.value = c.dataset.code || '';

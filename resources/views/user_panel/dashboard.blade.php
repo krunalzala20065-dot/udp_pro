@@ -8,66 +8,56 @@
     <div style="display:flex;align-items:center;gap:16px;">
         <x-user-avatar :user="$user" :size="60" :font-size="20" />
         <div>
-            <div style="font-size:12px;text-transform:uppercase;letter-spacing:0.08em;opacity:0.8;font-weight:700;">{{ __('Personal User Panel') }}</div>
-            <h1 style="margin:2px 0 4px;font-size:24px;font-weight:800;">Welcome back, {{ $user->name }}!</h1>
-            <div style="font-size:13px;opacity:0.9;">
+            <div class="bp-eyebrow-pill" style="margin-bottom:8px;">✦ {{ __('Personal Customer Portal') }}</div>
+            <h1 style="margin:2px 0 6px;font-family:var(--bp-font-display);font-size:clamp(22px,3vw,30px);font-weight:800;">
+                Welcome back, <span class="bp-serif-italic">{{ $user->name }}</span>
+            </h1>
+            <div style="font-size:13px;color:#CBD5E1;">
                 {{ $user->email }} ·
                 {{ $customer?->segment ? strtoupper($customer->segment).' Member' : 'Customer Member' }} ·
-                {!! $user->is_verified ? '<span style="background:rgba(255,255,255,0.22);padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;">✓ Verified Account</span>' : '<span style="background:rgba(255,255,255,0.16);padding:2px 8px;border-radius:999px;font-size:11px;">Unverified</span>' !!}
+                {!! $user->is_verified ? '<span style="background:rgba(74,189,93,0.2);color:#86EFAC;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;">✓ Verified Account</span>' : '<span style="background:rgba(248,68,100,0.2);color:#FFA8B6;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;">Unverified</span>' !!}
             </div>
         </div>
     </div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;">
-        <a href="{{ route('user.shop') }}" class="bp-btn bp-btn-outline" style="background:#ffffff;color:#065f46;border-color:#ffffff;">{{ __('+ Place New Order') }}</a>
-        <a href="{{ route('user.inquiries') }}" class="bp-btn bp-btn-outline" style="background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.28);color:#fff;">{{ __('Submit Inquiry') }}</a>
-        <a href="{{ route('user.profile') }}" class="bp-btn bp-btn-outline" style="background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.28);color:#fff;">{{ __('Account & Security') }}</a>
+        <a href="{{ route('user.shop') }}" class="bp-btn bp-btn-primary">{{ __('+ Place New Order') }}</a>
+        <a href="{{ route('user.inquiries') }}" class="bp-btn bp-btn-dark-pill">{{ __('Submit Inquiry') }}</a>
+        <a href="{{ route('user.profile') }}" class="bp-btn bp-btn-dark-pill">{{ __('Account & Security') }}</a>
     </div>
 </div>
 
 @if($announcements->isNotEmpty())
     <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:20px;">
         @foreach($announcements as $ann)
-            <div class="bp-alert {{ $ann->type === 'success' ? 'bp-alert-success' : ($ann->type === 'warning' ? 'bp-alert-error' : '') }}" style="{{ $ann->type === 'info' ? 'background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;' : '' }}margin-bottom:0;">
+            <div class="bp-alert {{ $ann->type === 'success' ? 'bp-alert-success' : ($ann->type === 'warning' ? 'bp-alert-error' : '') }}" style="{{ $ann->type === 'info' ? 'background:var(--bp-primary-soft);color:var(--bp-text);border:1px solid rgba(248,68,100,0.35);' : '' }}margin-bottom:0;">
                 <span><strong>{{ $ann->title }}:</strong> {{ $ann->message }}</span>
             </div>
         @endforeach
     </div>
 @endif
 
-<div class="bp-grid bp-grid-4" style="margin-bottom:22px;">
-    <div class="bp-kpi">
-        <div>
-            <div class="bp-kpi-label">My Orders</div>
-            <div class="bp-kpi-val">{{ $ordersCount }}</div>
-            <div class="bp-kpi-sub">Active & completed orders</div>
-        </div>
-        <div class="bp-kpi-icon" style="background:var(--bp-teal-soft);color:var(--bp-teal);">🛍️</div>
+<section class="bp-stat-strip" aria-label="Account Metrics">
+    <div class="bp-stat-cell">
+        <div class="bp-stat-num">{{ $ordersCount }}</div>
+        <div class="bp-stat-label">MY ORDERS</div>
+        <div class="bp-stat-sub">Active &amp; completed</div>
     </div>
-    <div class="bp-kpi">
-        <div>
-            <div class="bp-kpi-label">Total Spent</div>
-            <div class="bp-kpi-val" style="color:var(--bp-emerald);">{{ $sym }}{{ number_format($totalSpent, 2) }}</div>
-            <div class="bp-kpi-sub">Lifetime order value</div>
-        </div>
-        <div class="bp-kpi-icon" style="background:var(--bp-emerald-soft);color:var(--bp-emerald);">💳</div>
+    <div class="bp-stat-cell">
+        <div class="bp-stat-num" style="color:var(--bp-emerald);">{{ $sym }}{{ number_format($totalSpent, 0) }}</div>
+        <div class="bp-stat-label">TOTAL SPENT</div>
+        <div class="bp-stat-sub">Lifetime order value</div>
     </div>
-    <div class="bp-kpi">
-        <div>
-            <div class="bp-kpi-label">Balance Due</div>
-            <div class="bp-kpi-val" style="color:{{ $pendingDue > 0 ? 'var(--bp-rose)' : 'var(--bp-text)' }};">{{ $sym }}{{ number_format($pendingDue, 2) }}</div>
-            <div class="bp-kpi-sub">Unpaid / pending invoices</div>
-        </div>
-        <div class="bp-kpi-icon" style="background:var(--bp-amber-soft);color:var(--bp-amber);">🧾</div>
+    <div class="bp-stat-cell">
+        <div class="bp-stat-num" style="color:{{ $pendingDue > 0 ? 'var(--bp-primary)' : 'var(--bp-text)' }};">{{ $sym }}{{ number_format($pendingDue, 0) }}</div>
+        <div class="bp-stat-label">BALANCE DUE</div>
+        <div class="bp-stat-sub">Pending invoices</div>
     </div>
-    <div class="bp-kpi">
-        <div>
-            <div class="bp-kpi-label">Open Tickets</div>
-            <div class="bp-kpi-val">{{ $openTicketsCount }}</div>
-            <div class="bp-kpi-sub">Customer support requests</div>
-        </div>
-        <div class="bp-kpi-icon" style="background:var(--bp-sky-soft);color:var(--bp-sky);">💬</div>
+    <div class="bp-stat-cell">
+        <div class="bp-stat-num" style="color:var(--bp-gold);">{{ $openTicketsCount }}</div>
+        <div class="bp-stat-label">OPEN TICKETS</div>
+        <div class="bp-stat-sub">Support requests</div>
     </div>
-</div>
+</section>
 
 @if($activeCoupons->isNotEmpty())
     <div class="bp-card" style="margin-bottom:22px;border-left:4px solid var(--bp-emerald);">
