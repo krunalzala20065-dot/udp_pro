@@ -21,6 +21,7 @@ use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\SupportTicket;
 use App\Models\UserFavorite;
+use App\Services\PdfInvoiceService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -402,6 +403,60 @@ class UserPanelController extends Controller
         return response($json ?: '{}', 200, [
             'Content-Type' => 'application/json',
             'Content-Disposition' => 'attachment; filename="bizpilot_personal_data_user_'.$user->id.'.json"',
+        ]);
+    }
+
+    public function downloadStatementPdf(PdfInvoiceService $pdfService): Response
+    {
+        $user = auth()->user();
+        $customer = Customer::where('email', $user->email)->first() ?? new Customer([
+            'id' => 0,
+            'name' => $user->name,
+            'email' => $user->email,
+            'phone' => $user->phone,
+        ]);
+
+        $pdfBinary = $pdfService->generateCustomerStatementPdf($customer);
+        ActivityLog::record('user_portal', 'statement_pdf_downloaded', 'User downloaded account statement PDF.');
+
+        return response($pdfBinary, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="account_statement_user_'.$user->id.'.pdf"',
+            'Content-Length' => strlen($pdfBinary),
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, max-age=0, must-revalidate',
+        ]);
+    }
+
+    public function exportOrdersCsv(): StreamedResponse
+    {
+        $user = auth()->user();
+        $customer = Customer::where('email', $user->email)->first();
+        $invoices = $customer
+            ? Invoice::with('sale')->where('customer_id', $customer->id)->latest('issue_date')->latest('id')->get()
+            : collect();
+
+        ActivityLog::record('user_portal', 'orders_csv_exported', 'User exported orders & invoices CSV.');
+
+        return response()->streamDownload(function () use ($invoices) {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, ['Invoice #', 'Order #', 'Issue Date', 'Due Date', 'Status', 'Delivery Stage', 'Total', 'Paid', 'Balance Due']);
+            foreach ($invoices as $inv) {
+                fputcsv($out, [
+                    $inv->invoice_number,
+                    $inv->sale?->sale_number ?? '-',
+                    $inv->issue_date?->toDateString() ?? '',
+                    $inv->due_date?->toDateString() ?? '',
+                    strtoupper((string) $inv->status),
+                    ucfirst((string) ($inv->sale?->fulfillment_status ?? 'placed')),
+                    number_format((float) $inv->total_amount, 2, '.', ''),
+                    number_format((float) $inv->paid_amount, 2, '.', ''),
+                    number_format($inv->balanceDue(), 2, '.', ''),
+                ]);
+            }
+            fclose($out);
+        }, 'my_orders_invoices_'.$user->id.'.csv', [
+            'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
     }
 

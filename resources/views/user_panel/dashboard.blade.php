@@ -98,7 +98,7 @@
         <div class="bp-kpi-icon" style="background:var(--bp-emerald-soft);color:var(--bp-primary);">📩</div>
     </a>
     <a href="{{ route('user.downloads') }}" class="bp-kpi" style="text-decoration:none;">
-        <div><div class="bp-kpi-label">Download Center</div><div style="font-weight:800;font-size:16px;">PDFs &amp; Data</div><div class="bp-kpi-sub">Invoices, guides &amp; JSON</div></div>
+        <div><div class="bp-kpi-label">Download Center</div><div style="font-weight:800;font-size:16px;">PDFs &amp; Data</div><div class="bp-kpi-sub">Invoices, PDF &amp; Excel CSV</div></div>
         <div class="bp-kpi-icon" style="background:var(--bp-sky-soft);color:var(--bp-sky);">📥</div>
     </a>
     <a href="{{ route('user.shop', ['favorites_only' => 1]) }}" class="bp-kpi" style="text-decoration:none;">

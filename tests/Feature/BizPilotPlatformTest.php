@@ -2123,5 +2123,21 @@ class BizPilotPlatformTest extends TestCase
         $this->get('/portal/history?email='.urlencode($portalUser->email))
             ->assertOk()
             ->assertSee('BD-99887766');
+
+        // 6. Download Center serves real PDF Statement & CSV instead of raw JSON code
+        $this->actingAs($portalUser)->get('/user/downloads')
+            ->assertOk()
+            ->assertSee('Account Statement (PDF)')
+            ->assertSee('Export Orders (Excel / CSV)');
+
+        $stmtPdf = $this->actingAs($portalUser)->get('/user/downloads/statement-pdf');
+        $stmtPdf->assertOk();
+        $this->assertStringContainsString('application/pdf', (string) $stmtPdf->headers->get('content-type'));
+        $this->assertStringStartsWith('%PDF-1.4', $stmtPdf->getContent());
+
+        $csvRes = $this->actingAs($portalUser)->get('/user/downloads/orders-csv');
+        $csvRes->assertOk();
+        $this->assertStringContainsString('text/csv', (string) $csvRes->headers->get('content-type'));
+        $this->assertStringContainsString($invoice->invoice_number, $csvRes->streamedContent());
     }
 }

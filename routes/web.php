@@ -126,6 +126,8 @@ Route::middleware(['auth', 'role:user'])->prefix('user')->name('user.')->group(f
     Route::get('/whats-new', [UserEngagementController::class, 'whatsNew'])->name('whats-new');
     Route::get('/help', [UserEngagementController::class, 'helpCenter'])->name('help');
     Route::get('/downloads', [UserEngagementController::class, 'downloads'])->name('downloads');
+    Route::get('/downloads/statement-pdf', [UserPanelController::class, 'downloadStatementPdf'])->name('downloads.statement-pdf');
+    Route::get('/downloads/orders-csv', [UserPanelController::class, 'exportOrdersCsv'])->name('downloads.orders-csv');
     Route::get('/search', [UserEngagementController::class, 'search'])->name('search');
 
     // Profile, Sessions, Verification, Privacy & Account Deletion

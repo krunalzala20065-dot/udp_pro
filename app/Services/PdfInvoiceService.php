@@ -284,18 +284,22 @@ class PdfInvoiceService
         $profile = ($customer->business_id ? BusinessProfile::find($customer->business_id) : null) ?? BusinessProfile::current();
         $currency = $this->currencyLabel($profile);
 
-        $invoices = $customer->invoices()
-            ->where('status', '!=', 'cancelled')
-            ->orderBy('issue_date')
-            ->orderBy('id')
-            ->get();
+        $invoices = $customer->exists
+            ? $customer->invoices()
+                ->where('status', '!=', 'cancelled')
+                ->orderBy('issue_date')
+                ->orderBy('id')
+                ->get()
+            : collect();
 
-        $payments = $customer->payments()
-            ->where('status', 'completed')
-            ->with('invoice')
-            ->orderBy('payment_date')
-            ->orderBy('id')
-            ->get();
+        $payments = $customer->exists
+            ? $customer->payments()
+                ->where('status', 'completed')
+                ->with('invoice')
+                ->orderBy('payment_date')
+                ->orderBy('id')
+                ->get()
+            : collect();
 
         $entries = collect();
         foreach ($invoices as $inv) {
@@ -327,13 +331,13 @@ class PdfInvoiceService
         $this->pages = [];
         $this->startNewPage();
 
-        // Emerald/Forest Branded Header Banner
-        $this->drawRect(0, $this->pageHeight - 88, $this->pageWidth, 88, [0.024, 0.110, 0.082]);
-        $this->drawRect(0, $this->pageHeight - 92, $this->pageWidth, 4, [0.020, 0.588, 0.412]);
+        // Midnight Slate & Royal Indigo Branded Header Banner
+        $this->drawRect(0, $this->pageHeight - 88, $this->pageWidth, 88, [0.059, 0.090, 0.165]);
+        $this->drawRect(0, $this->pageHeight - 92, $this->pageWidth, 4, [0.310, 0.275, 0.898]);
         $this->drawText(40, $this->pageHeight - 36, $profile->business_name ?: 'BizPilot Technologies', 17, true, [1, 1, 1]);
-        $this->drawText(40, $this->pageHeight - 54, 'Customer Account Ledger & Balance Statement', 9.5, false, [0.82, 0.98, 0.90]);
+        $this->drawText(40, $this->pageHeight - 54, 'Customer Account Ledger & Balance Statement', 9.5, false, [0.78, 0.82, 0.99]);
         $this->drawTextRight($this->pageWidth - 40, $this->pageHeight - 38, 'ACCOUNT STATEMENT', 16, true, [1, 1, 1]);
-        $this->drawTextRight($this->pageWidth - 40, $this->pageHeight - 56, 'Generated: '.now()->format('d M Y'), 9, false, [0.65, 0.95, 0.82]);
+        $this->drawTextRight($this->pageWidth - 40, $this->pageHeight - 56, 'Generated: '.now()->format('d M Y'), 9, false, [0.65, 0.71, 0.98]);
 
         $y = $this->pageHeight - 118;
 

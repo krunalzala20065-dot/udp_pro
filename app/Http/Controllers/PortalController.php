@@ -409,6 +409,8 @@ class PortalController extends Controller
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'attachment; filename="'.$invoice->invoice_number.'.pdf"',
             'Content-Length' => strlen($pdfBinary),
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, max-age=0, must-revalidate',
         ]);
     }
 }
