@@ -17,17 +17,17 @@
             </div>
         </div>
     </div>
-    <div style="display:flex;gap:10px;flex-wrap:wrap;">
-        <a href="{{ route('user.shop') }}" class="bp-btn bp-btn-outline" style="background:#ffffff;color:#312E81;border-color:#ffffff;">{{ __('+ Place New Order') }}</a>
-        <a href="{{ route('user.inquiries') }}" class="bp-btn bp-btn-outline" style="background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.28);color:#fff;">{{ __('Submit Inquiry') }}</a>
-        <a href="{{ route('user.profile') }}" class="bp-btn bp-btn-outline" style="background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.28);color:#fff;">{{ __('Account & Security') }}</a>
+    <div class="bp-mobile-action-row">
+        <a href="{{ route('user.shop') }}" class="bp-btn bp-btn-sm bp-btn-outline" style="background:#ffffff;color:#312E81;border-color:#ffffff;">{{ __('+ Place New Order') }}</a>
+        <a href="{{ route('user.inquiries') }}" class="bp-btn bp-btn-sm bp-btn-outline" style="background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.28);color:#fff;">{{ __('Submit Inquiry') }}</a>
+        <a href="{{ route('user.profile') }}" class="bp-btn bp-btn-sm bp-btn-outline" style="background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.28);color:#fff;">{{ __('Account & Security') }}</a>
     </div>
 </div>
 
 @if($announcements->isNotEmpty())
     <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:20px;">
         @foreach($announcements as $ann)
-            <div class="bp-alert {{ $ann->type === 'success' ? 'bp-alert-success' : ($ann->type === 'warning' ? 'bp-alert-error' : '') }}" style="{{ $ann->type === 'info' ? 'background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;' : '' }}margin-bottom:0;">
+            <div class="bp-alert {{ $ann->type === 'success' ? 'bp-alert-success' : ($ann->type === 'warning' ? 'bp-alert-error' : '') }}" style="{{ $ann->type === 'info' ? 'background:var(--bp-primary-soft);color:var(--bp-text);border:1px solid var(--bp-border);' : '' }}margin-bottom:0;">
                 <span><strong>{{ $ann->title }}:</strong> {{ $ann->message }}</span>
             </div>
         @endforeach

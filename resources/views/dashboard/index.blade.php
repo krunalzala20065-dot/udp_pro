@@ -17,17 +17,17 @@
         </h1>
         <p class="bp-page-sub">{{ $businessProfile->business_name }} · Signed in as <strong>{{ strtoupper($user->role) }}</strong> · Today: <strong>{{ $fulfillmentCounts['today_orders'] ?? 0 }}</strong> orders · Live database metrics</p>
     </div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <a href="{{ route('sales.create') }}" class="bp-btn bp-btn-primary">{{ __('+ Create Sale') }}</a>
-        <a href="{{ route('invoices.create') }}" class="bp-btn bp-btn-outline">{{ __('+ Create Invoice') }}</a>
-        <a href="{{ route('tasks.index') }}" class="bp-btn bp-btn-outline">{{ __('My Tasks') }} ({{ ($myTasks ?? collect())->count() }})</a>
+    <div class="bp-mobile-action-row">
+        <a href="{{ route('sales.create') }}" class="bp-btn bp-btn-sm bp-btn-primary">{{ __('+ Create Sale') }}</a>
+        <a href="{{ route('invoices.create') }}" class="bp-btn bp-btn-sm bp-btn-outline">{{ __('+ Create Invoice') }}</a>
+        <a href="{{ route('tasks.index') }}" class="bp-btn bp-btn-sm bp-btn-outline">{{ __('My Tasks') }} ({{ ($myTasks ?? collect())->count() }})</a>
         @if($user->isAdmin())
-            <a href="{{ route('admin.index') }}" class="bp-btn bp-btn-soft">Admin Console</a>
-            <a href="{{ route('admin.settings') }}" class="bp-btn bp-btn-outline">Settings &amp; Backups</a>
+            <a href="{{ route('admin.index') }}" class="bp-btn bp-btn-sm bp-btn-soft">Admin Console</a>
+            <a href="{{ route('admin.settings') }}" class="bp-btn bp-btn-sm bp-btn-outline">Settings &amp; Backups</a>
         @elseif($user->isManager())
-            <a href="{{ route('admin.tickets') }}" class="bp-btn bp-btn-soft">Support Queue ({{ $teamOpenTicketsCount ?? 0 }})</a>
+            <a href="{{ route('admin.tickets') }}" class="bp-btn bp-btn-sm bp-btn-soft">Support Queue ({{ $teamOpenTicketsCount ?? 0 }})</a>
         @else
-            <a href="{{ route('ai.agents') }}" class="bp-btn bp-btn-soft">AI Agents Hub</a>
+            <a href="{{ route('ai.agents') }}" class="bp-btn bp-btn-sm bp-btn-soft">AI Agents Hub</a>
         @endif
     </div>
 </div>
@@ -160,8 +160,14 @@
     </div>
 </div>
 
+<!-- Mobile Clean Section Switcher (keeps desktop full-grid intact) -->
+<div class="bp-dash-mobile-tabs" role="tablist" aria-label="Dashboard Sections">
+    <button type="button" class="bp-dash-tab-btn active" data-dash-tab="ops">Orders &amp; AI</button>
+    <button type="button" class="bp-dash-tab-btn" data-dash-tab="charts">Analytics Charts</button>
+</div>
+
 <!-- Charts Row -->
-<div class="bp-grid bp-grid-sidebar" style="margin-bottom:20px;">
+<div class="bp-grid bp-grid-sidebar bp-dash-pane" data-dash-pane="charts" style="margin-bottom:20px;">
     <div class="bp-card">
         <div class="bp-card-head">
             <h2 class="bp-card-title">6-Month Revenue vs Operating Expenses</h2>
@@ -184,7 +190,7 @@
 </div>
 
 <!-- Operational Tables & Alerts -->
-<div class="bp-grid bp-grid-sidebar">
+<div class="bp-grid bp-grid-sidebar bp-dash-pane is-mobile-active" data-dash-pane="ops">
     <div class="bp-card">
         <div class="bp-card-head">
             <h2 class="bp-card-title">Recent Sales Orders</h2>
@@ -271,20 +277,34 @@
 <script>
 document.addEventListener('DOMContentLoaded', () => {
     const sym = @json($sym);
-    BizPilotCharts.renderBarComparison(
-        'bpRevenueExpenseChart',
-        @json($months),
-        @json($revenueSeries),
-        @json($expenseSeries),
-        { nameA: 'Sales Revenue', nameB: 'Expenses', colorA: '#B45309', colorB: '#71717A', prefix: sym }
-    );
+    function renderCharts() {
+        BizPilotCharts.renderBarComparison(
+            'bpRevenueExpenseChart',
+            @json($months),
+            @json($revenueSeries),
+            @json($expenseSeries),
+            { nameA: 'Sales Revenue', nameB: 'Expenses', colorA: '#B45309', colorB: '#71717A', prefix: sym }
+        );
 
-    BizPilotCharts.renderDonut('bpInvoiceDonutChart', [
-        { label: 'Paid', value: {{ (int)($invoiceStatusCounts['paid'] ?? 0) }}, color: '#059669' },
-        { label: 'Partial', value: {{ (int)($invoiceStatusCounts['partial'] ?? 0) }}, color: '#B45309' },
-        { label: 'Unpaid', value: {{ (int)($invoiceStatusCounts['unpaid'] ?? 0) }}, color: '#D97706' },
-        { label: 'Overdue', value: {{ (int)($invoiceStatusCounts['overdue'] ?? 0) }}, color: '#DC2626' }
-    ]);
+        BizPilotCharts.renderDonut('bpInvoiceDonutChart', [
+            { label: 'Paid', value: {{ (int)($invoiceStatusCounts['paid'] ?? 0) }}, color: '#059669' },
+            { label: 'Partial', value: {{ (int)($invoiceStatusCounts['partial'] ?? 0) }}, color: '#B45309' },
+            { label: 'Unpaid', value: {{ (int)($invoiceStatusCounts['unpaid'] ?? 0) }}, color: '#D97706' },
+            { label: 'Overdue', value: {{ (int)($invoiceStatusCounts['overdue'] ?? 0) }}, color: '#DC2626' }
+        ]);
+    }
+    renderCharts();
+
+    document.querySelectorAll('[data-dash-tab]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const target = btn.dataset.dashTab;
+            document.querySelectorAll('[data-dash-tab]').forEach(b => b.classList.toggle('active', b === btn));
+            document.querySelectorAll('[data-dash-pane]').forEach(p => {
+                p.classList.toggle('is-mobile-active', p.dataset.dashPane === target);
+            });
+            if (target === 'charts') setTimeout(renderCharts, 30);
+        });
+    });
 });
 </script>
 @endpush
