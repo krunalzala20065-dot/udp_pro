@@ -4,24 +4,25 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Invoice {{ $invoice->invoice_number }} · {{ $profile->business_name }}</title>
-    <link rel="stylesheet" href="{{ asset('css/bizpilot.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/bizpilot.css') }}?v={{ @filemtime(public_path('css/bizpilot.css')) }}">
+    <script>try{if(localStorage.getItem('bp_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
 </head>
-<body>
+<body class="bp-portal-body">
 @php $sym = $profile->currency_symbol ?? '₹'; @endphp
-<header style="background:#0f172a;color:#fff;border-bottom:3px solid var(--bp-primary);">
-    <div style="max-width:960px;margin:0 auto;padding:16px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px;">
-        <div style="display:flex;align-items:center;gap:12px;">
+<header class="bp-portal-header">
+    <div class="bp-portal-header-inner">
+        <div style="display:flex;align-items:center;gap:10px;">
             <div class="bp-brand-logo">BP</div>
             <div>
-                <div style="font-weight:800;">{{ $profile->business_name }}</div>
-                <div style="font-size:12px;color:#94a3b8;">Client Invoice Portal</div>
+                <div class="bp-wordmark" style="font-size:15.5px;">{{ $profile->business_name }}</div>
+                <div style="font-size:11px;color:var(--bp-text-muted);" class="bp-brand-text-desktop">Client Invoice Portal</div>
             </div>
         </div>
-        <a href="{{ route('portal.index') }}" class="bp-btn bp-btn-sm bp-btn-outline" style="background:transparent;color:#fff;border-color:#334155;">← Back to Storefront</a>
+        <a href="{{ route('portal.index') }}" class="bp-btn bp-btn-sm bp-btn-outline">← Storefront</a>
     </div>
 </header>
 
-<main style="max-width:960px;margin:0 auto;padding:28px 24px;">
+<main class="bp-portal-main" style="max-width:960px;">
     @if(session('success'))
         <div class="bp-alert bp-alert-success">{{ session('success') }}</div>
     @endif

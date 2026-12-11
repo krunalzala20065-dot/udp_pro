@@ -53,10 +53,16 @@
         <div class="bp-auth-panel-bg2" aria-hidden="true"></div>
         <div class="bp-auth-card">
             <div class="bp-mobile-auth-brand">
-                <div class="bp-brand-logo" style="width:36px;height:36px;font-size:14px;">BP</div>
-                <div>
-                    <div style="font-weight:800;font-size:15px;color:var(--bp-text);">{{ $businessProfile->business_name ?? 'BizPilot' }}</div>
-                    <div style="font-size:11px;color:var(--bp-primary);font-weight:600;">@yield('hero_badge', 'Operations & Customer Portal')</div>
+                <div style="display:flex;align-items:center;gap:10px;">
+                    <div class="bp-brand-logo" style="width:34px;height:34px;font-size:13px;">BP</div>
+                    <div>
+                        <div class="bp-wordmark" style="font-size:15px;">{{ $businessProfile->business_name ?? 'BizPilot' }}</div>
+                        <div style="font-size:11px;color:var(--bp-primary);font-weight:700;">@yield('hero_badge', 'Operations & Customer Portal')</div>
+                    </div>
+                </div>
+                <div style="display:flex;align-items:center;gap:6px;">
+                    <button type="button" class="bp-btn bp-btn-sm bp-btn-outline bp-theme-toggle-btn">🌙 Dark</button>
+                    <a href="{{ route('portal.index') }}" class="bp-btn bp-btn-sm bp-btn-soft">Shop</a>
                 </div>
             </div>
             @yield('content')
@@ -93,15 +99,15 @@
                 ctx.lineTo(wx,wy);
             }
             ctx.lineTo(w,h);ctx.closePath();
-            ctx.fillStyle=k===0?'rgba(52,211,153,0.12)':'rgba(45,212,191,0.09)';
+            ctx.fillStyle=k===0?'rgba(59,130,246,0.08)':'rgba(14,165,233,0.06)';
             ctx.fill();
         }
         if(mouse.x>0&&mouse.y>0){
-            var g=ctx.createRadialGradient(mouse.x,mouse.y,3,mouse.x,mouse.y,70);
-            g.addColorStop(0,'rgba(253,230,138,0.12)');
+            var g=ctx.createRadialGradient(mouse.x,mouse.y,3,mouse.x,mouse.y,64);
+            g.addColorStop(0,'rgba(96,165,250,0.12)');
             g.addColorStop(1,'transparent');
             ctx.fillStyle=g;
-            ctx.fillRect(mouse.x-70,mouse.y-70,140,140);
+            ctx.fillRect(mouse.x-64,mouse.y-64,128,128);
         }
         for(var i=0;i<pts.length;i++){
             var p=pts[i];
@@ -110,14 +116,14 @@
             if(p.y<0||p.y>h)p.vy*=-1;
             ctx.beginPath();
             ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
-            ctx.fillStyle='rgba(167,243,208,0.68)';
+            ctx.fillStyle='rgba(147,197,253,0.45)';
             ctx.fill();
             for(var j=i+1;j<pts.length;j++){
                 var q=pts[j],dx=p.x-q.x,dy=p.y-q.y,d=Math.hypot(dx,dy);
                 if(d<125){
                     ctx.beginPath();
                     ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);
-                    ctx.strokeStyle='rgba(110,231,183,'+(0.22*(1-d/125)).toFixed(3)+')';
+                    ctx.strokeStyle='rgba(96,165,250,'+(0.16*(1-d/125)).toFixed(3)+')';
                     ctx.lineWidth=1;
                     ctx.stroke();
                 }
@@ -126,7 +132,7 @@
             if(md<95){
                 ctx.beginPath();
                 ctx.moveTo(p.x,p.y);ctx.lineTo(mouse.x,mouse.y);
-                ctx.strokeStyle='rgba(253,230,138,'+(0.35*(1-md/140)).toFixed(3)+')';
+                ctx.strokeStyle='rgba(147,197,253,'+(0.25*(1-md/140)).toFixed(3)+')';
                 ctx.lineWidth=1.1;
                 ctx.stroke();
             }

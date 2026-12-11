@@ -1,21 +1,26 @@
 document.addEventListener('DOMContentLoaded', () => {
-    // Dark / Light Theme Toggle
+    // Dark / Light Theme Toggle (Crisp Corporate Light default)
     const themeToggle = document.getElementById('bpThemeToggle');
     const syncThemeLabel = () => {
-        if (!themeToggle) return;
         const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-        themeToggle.textContent = isDark ? '☀️ Light' : '🌙 Dark';
+        document.querySelectorAll('#bpThemeToggle, .bp-theme-toggle-btn').forEach(btn => {
+            btn.textContent = isDark ? '☀️ Light' : '🌙 Dark';
+        });
     };
     syncThemeLabel();
+    const toggleTheme = () => {
+        const current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+        const next = current === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        try { localStorage.setItem('bp_theme', next); } catch {}
+        syncThemeLabel();
+    };
     if (themeToggle) {
-        themeToggle.addEventListener('click', () => {
-            const current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
-            const next = current === 'dark' ? 'light' : 'dark';
-            document.documentElement.setAttribute('data-theme', next);
-            try { localStorage.setItem('bp_theme', next); } catch {}
-            syncThemeLabel();
-        });
+        themeToggle.addEventListener('click', toggleTheme);
     }
+    document.querySelectorAll('.bp-theme-toggle-btn').forEach(btn => {
+        if (btn !== themeToggle) btn.addEventListener('click', toggleTheme);
+    });
 
     // Password Visibility Eye Toggle across all password fields
     const eyeOpenSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
@@ -55,17 +60,38 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // Mobile sidebar toggle
+    // Mobile sidebar & app drawer toggle
     const sidebar = document.getElementById('bpSidebar');
     const toggleBtn = document.getElementById('bpMobileToggle');
     if (sidebar && toggleBtn) {
         toggleBtn.addEventListener('click', () => sidebar.classList.toggle('open'));
+        document.querySelectorAll('[data-sidebar-open]').forEach(btn => {
+            btn.addEventListener('click', () => sidebar.classList.add('open'));
+        });
         document.addEventListener('click', (e) => {
             if (window.innerWidth <= 860 && sidebar.classList.contains('open')
-                && !sidebar.contains(e.target) && !toggleBtn.contains(e.target)) {
+                && !sidebar.contains(e.target) && !toggleBtn.contains(e.target)
+                && !e.target.closest('[data-sidebar-open]')) {
                 sidebar.classList.remove('open');
             }
         });
+    }
+
+    const mobileDrawer = document.getElementById('bpMobileDrawer');
+    const drawerBackdrop = document.getElementById('bpDrawerBackdrop');
+    if (mobileDrawer && drawerBackdrop) {
+        const closeDrawer = () => {
+            mobileDrawer.classList.remove('open');
+            drawerBackdrop.classList.remove('open');
+        };
+        document.querySelectorAll('[data-drawer-open]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                mobileDrawer.classList.add('open');
+                drawerBackdrop.classList.add('open');
+            });
+        });
+        document.querySelectorAll('[data-drawer-close]').forEach(btn => btn.addEventListener('click', closeDrawer));
+        drawerBackdrop.addEventListener('click', closeDrawer);
     }
 
     // Notification popover
@@ -125,8 +151,8 @@ document.addEventListener('DOMContentLoaded', () => {
                         searchDropdown.innerHTML = data.results.map(item => `
                             <a href="${item.url}" class="bp-search-item">
                                 <div>
-                                    <div style="font-weight:600;color:#0f172a;">${escapeHtml(item.title)}</div>
-                                    <div style="font-size:12px;color:#64748b;">${escapeHtml(item.subtitle || '')}</div>
+                                    <div style="font-weight:600;color:var(--bp-text);">${escapeHtml(item.title)}</div>
+                                    <div style="font-size:12px;color:var(--bp-text-muted);">${escapeHtml(item.subtitle || '')}</div>
                                 </div>
                                 <span class="bp-badge bp-badge-indigo">${escapeHtml(item.type)}</span>
                             </a>
@@ -449,29 +475,18 @@ document.addEventListener('DOMContentLoaded', () => {
             ctx.clearRect(0, 0, w, h);
             const dark = document.documentElement.getAttribute('data-theme') === 'dark';
 
-            // Flowing Silk Aurora Waves (bold and unmistakable in both Light and Dark mode)
-            if (dark) {
-                drawWave(42, 0.0028, 1.0, 0.62, 'rgba(16, 185, 129, 0.26)', 'rgba(6, 78, 59, 0.03)');
-                drawWave(50, 0.0022, -0.8, 0.72, 'rgba(14, 165, 233, 0.22)', 'rgba(6, 28, 21, 0.03)');
-                drawWave(34, 0.0032, 0.7, 0.82, 'rgba(20, 184, 166, 0.18)', 'rgba(6, 28, 21, 0.02)');
-            } else {
-                drawWave(46, 0.0028, 1.0, 0.58, 'rgba(16, 185, 129, 0.36)', 'rgba(167, 243, 208, 0.05)');
-                drawWave(52, 0.0022, -0.8, 0.69, 'rgba(14, 165, 233, 0.30)', 'rgba(186, 230, 253, 0.05)');
-                drawWave(36, 0.0034, 0.65, 0.80, 'rgba(20, 184, 166, 0.26)', 'rgba(204, 251, 241, 0.04)');
-            }
-
-            // Subtle Compact Cursor Halo
+            // Ultra-subtle corporate architectural dot/line constellation (no neon blobs)
             if (mx > 0 && my > 0) {
-                const rg = ctx.createRadialGradient(mx, my, 4, mx, my, 75);
-                rg.addColorStop(0, dark ? 'rgba(52, 211, 153, 0.16)' : 'rgba(16, 185, 129, 0.15)');
+                const rg = ctx.createRadialGradient(mx, my, 2, mx, my, 60);
+                rg.addColorStop(0, dark ? 'rgba(59, 130, 246, 0.12)' : 'rgba(37, 99, 235, 0.08)');
                 rg.addColorStop(1, 'transparent');
                 ctx.fillStyle = rg;
-                ctx.fillRect(mx - 75, my - 75, 150, 150);
+                ctx.fillRect(mx - 60, my - 60, 120, 120);
             }
 
-            const dotColor = dark ? 'rgba(52, 211, 153, 0.72)' : 'rgba(4, 120, 87, 0.56)';
-            const lineBase = dark ? '110, 231, 183' : '4, 120, 87';
-            const alphaScale = dark ? 0.30 : 0.32;
+            const dotColor = dark ? 'rgba(148, 163, 184, 0.35)' : 'rgba(37, 99, 235, 0.25)';
+            const lineBase = dark ? '148, 163, 184' : '37, 99, 235';
+            const alphaScale = dark ? 0.14 : 0.10;
 
             for (let i = 0; i < pts.length; i++) {
                 const p = pts[i];

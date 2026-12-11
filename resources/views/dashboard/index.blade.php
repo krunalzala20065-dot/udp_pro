@@ -4,33 +4,36 @@
 @section('content')
 @php $sym = $businessProfile->currency_symbol ?? '₹'; @endphp
 
-<div class="bp-page-head">
-    <div>
-        <h1 class="bp-page-title">
+<section class="bp-exec-hero" style="padding:24px 28px;margin-bottom:20px;">
+    <div style="position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;">
+        <div>
+            <div class="bp-eyebrow-pill" style="margin-bottom:8px;">{{ strtoupper($user->role) }} CONSOLE · {{ $businessProfile->business_name }}</div>
+            <h1 class="bp-exec-hero-title" style="font-size:clamp(21px,2.8vw,28px);margin-bottom:5px;">
+                @if($user->isAdmin())
+                    Executive Operations &amp; <span>Control Dashboard</span>
+                @elseif($user->isManager())
+                    Operations Manager &amp; <span>Team Dashboard</span>
+                @else
+                    Staff Workspace &amp; <span>Daily Execution</span>
+                @endif
+            </h1>
+            <p class="bp-exec-hero-lead" style="font-size:13.5px;">Real-time revenue metrics, customer activity, and operational controls for {{ $businessProfile->business_name }}.</p>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <a href="{{ route('sales.create') }}" class="bp-btn bp-btn-primary">{{ __('+ Create Sale') }}</a>
+            <a href="{{ route('invoices.create') }}" class="bp-btn bp-btn-dark-pill">{{ __('+ Create Invoice') }}</a>
+            <a href="{{ route('tasks.index') }}" class="bp-btn bp-btn-dark-pill">{{ __('My Tasks') }} ({{ ($myTasks ?? collect())->count() }})</a>
             @if($user->isAdmin())
-                {{ __('Executive Operations & Control Dashboard') }}
+                <a href="{{ route('admin.index') }}" class="bp-btn bp-btn-dark-pill">Admin Console</a>
+                <a href="{{ route('admin.settings') }}" class="bp-btn bp-btn-dark-pill">⚙️ Settings</a>
             @elseif($user->isManager())
-                {{ __('Operations Manager & Team Dashboard') }}
+                <a href="{{ route('admin.tickets') }}" class="bp-btn bp-btn-dark-pill">Support Queue ({{ $teamOpenTicketsCount ?? 0 }})</a>
             @else
-                {{ __('Staff Workspace & Daily Execution Dashboard') }}
+                <a href="{{ route('ai.agents') }}" class="bp-btn bp-btn-dark-pill">AI Agents Hub</a>
             @endif
-        </h1>
-        <p class="bp-page-sub">{{ $businessProfile->business_name }} · Signed in as <strong>{{ strtoupper($user->role) }}</strong> · Real-time live database metrics</p>
+        </div>
     </div>
-    <div style="display:flex;gap:10px;flex-wrap:wrap;">
-        <a href="{{ route('sales.create') }}" class="bp-btn bp-btn-primary">{{ __('+ Create Sale') }}</a>
-        <a href="{{ route('invoices.create') }}" class="bp-btn bp-btn-outline">{{ __('+ Create Invoice') }}</a>
-        <a href="{{ route('tasks.index') }}" class="bp-btn bp-btn-outline">{{ __('My Tasks') }} ({{ ($myTasks ?? collect())->count() }})</a>
-        @if($user->isAdmin())
-            <a href="{{ route('admin.index') }}" class="bp-btn bp-btn-soft">Admin Console</a>
-            <a href="{{ route('admin.settings') }}" class="bp-btn bp-btn-outline">⚙️ Settings &amp; Backups</a>
-        @elseif($user->isManager())
-            <a href="{{ route('admin.tickets') }}" class="bp-btn bp-btn-soft">Support Queue ({{ $teamOpenTicketsCount ?? 0 }})</a>
-        @else
-            <a href="{{ route('ai.agents') }}" class="bp-btn bp-btn-soft">AI Agents Hub</a>
-        @endif
-    </div>
-</div>
+</section>
 
 @if(! $user->hasRole('admin', 'manager'))
     <!-- Dedicated Staff Execution Queue -->
