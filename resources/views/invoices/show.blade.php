@@ -42,8 +42,8 @@
                 </div>
             </div>
 
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:20px 0;">
-                <div style="padding:14px;background:var(--bp-surface-alt);border-radius:10px;">
+            <div class="bp-grid bp-grid-2" style="margin:20px 0;">
+                <div style="padding:14px;background:var(--bp-surface-alt);border-radius:10px;min-width:0;overflow-wrap:anywhere;">
                     <div style="font-size:11px;font-weight:700;color:var(--bp-text-muted);text-transform:uppercase;">Bill To</div>
                     <div style="font-weight:700;margin-top:4px;">{{ $invoice->customer?->name }}</div>
                     <div style="font-size:13px;color:var(--bp-text-muted);">{{ $invoice->customer?->company }}</div>
@@ -51,7 +51,7 @@
                     @if($invoice->customer?->gstin)<div style="font-size:12px;font-weight:600;margin-top:3px;">GSTIN: {{ $invoice->customer->gstin }}</div>@endif
                     @if($invoice->place_of_supply || $invoice->customer?->state)<div style="font-size:12px;color:var(--bp-text-muted);">Place of Supply: {{ $invoice->place_of_supply ?: $invoice->customer?->state }}</div>@endif
                 </div>
-                <div style="padding:14px;background:var(--bp-surface-alt);border-radius:10px;">
+                <div style="padding:14px;background:var(--bp-surface-alt);border-radius:10px;min-width:0;overflow-wrap:anywhere;">
                     <div style="font-size:11px;font-weight:700;color:var(--bp-text-muted);text-transform:uppercase;">Billing Summary</div>
                     <div style="font-size:13px;margin-top:4px;">Total: <strong>{{ $sym }}{{ number_format((float)$invoice->total_amount, 2) }}</strong></div>
                     <div style="font-size:13px;">Paid: <strong style="color:var(--bp-emerald);">{{ $sym }}{{ number_format((float)$invoice->paid_amount, 2) }}</strong></div>

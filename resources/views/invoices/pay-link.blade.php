@@ -4,9 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pay Invoice {{ $invoice->invoice_number }} · {{ $profile->business_name }}</title>
-    <link rel="stylesheet" href="{{ asset('css/bizpilot.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/bizpilot.css') }}?v={{ @filemtime(public_path('css/bizpilot.css')) }}">
 </head>
-<body style="background:#f1f5f9;margin:0;padding:24px 16px;">
+<body style="background:var(--bp-bg);margin:0;padding:16px 12px 36px;">
 @php $sym = $profile->currency_symbol ?? '₹'; @endphp
 
 <div style="max-width:920px;margin:0 auto;">
@@ -20,7 +20,7 @@
     <div class="bp-grid bp-grid-sidebar" style="align-items:start;">
         <!-- Invoice Summary Card -->
         <div class="bp-card">
-            <div class="bp-card-body" style="padding:28px;">
+            <div class="bp-card-body">
                 <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:14px;padding-bottom:18px;border-bottom:1px solid var(--bp-border);">
                     <div>
                         <div style="font-size:20px;font-weight:800;">{{ $profile->business_name }}</div>
@@ -67,7 +67,7 @@
                 </div>
 
                 <div style="display:flex;justify-content:flex-end;margin-top:16px;">
-                    <div style="width:270px;display:flex;flex-direction:column;gap:6px;font-size:14px;">
+                    <div style="width:100%;max-width:290px;display:flex;flex-direction:column;gap:6px;font-size:14px;">
                         <div style="display:flex;justify-content:space-between;"><span>Subtotal</span><strong>{{ $sym }}{{ number_format((float)$invoice->subtotal, 2) }}</strong></div>
                         @if($invoice->gst_type === 'intra_state' || (float)$invoice->cgst_amount > 0 || (float)$invoice->sgst_amount > 0)
                             <div style="display:flex;justify-content:space-between;"><span>CGST ({{ number_format((float)$invoice->tax_rate / 2, 2) }}%)</span><span>{{ $sym }}{{ number_format((float)$invoice->cgst_amount, 2) }}</span></div>

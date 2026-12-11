@@ -91,7 +91,7 @@
                     <form id="bpPmReviewForm" method="POST" action="" style="padding:14px;border-radius:12px;background:var(--bp-surface-alt);border:1px solid var(--bp-border);display:flex;flex-direction:column;gap:10px;">
                         @csrf
                         <div style="font-size:13px;font-weight:700;">Write or Update Your Review</div>
-                        <div style="display:grid;grid-template-columns:160px 1fr;gap:10px;">
+                        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(150px, 1fr));gap:10px;">
                             <select name="rating" class="bp-select" required>
                                 <option value="5">★★★★★ (5/5)</option>
                                 <option value="4">★★★★☆ (4/5)</option>

@@ -9,7 +9,7 @@
 <body>
 @php $sym = $profile->currency_symbol ?? '₹'; @endphp
 <header style="background:#0f172a;color:#fff;border-bottom:3px solid var(--bp-primary);">
-    <div style="max-width:960px;margin:0 auto;padding:16px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px;">
+    <div style="max-width:960px;margin:0 auto;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
         <div style="display:flex;align-items:center;gap:12px;">
             <div class="bp-brand-logo">BP</div>
             <div>
@@ -21,7 +21,7 @@
     </div>
 </header>
 
-<main style="max-width:960px;margin:0 auto;padding:28px 24px;">
+<main style="max-width:960px;margin:0 auto;padding:20px 14px 40px;">
     @if(session('success'))
         <div class="bp-alert bp-alert-success">{{ session('success') }}</div>
     @endif
@@ -53,15 +53,15 @@
 
     <div class="bp-card">
         <div class="bp-card-body">
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px;">
-                <div style="padding:14px;background:var(--bp-surface-alt);border-radius:10px;">
+            <div class="bp-grid bp-grid-2" style="margin-bottom:18px;">
+                <div style="padding:14px;background:var(--bp-surface-alt);border-radius:10px;min-width:0;overflow-wrap:anywhere;">
                     <div style="font-size:11px;font-weight:700;color:var(--bp-text-muted);text-transform:uppercase;">Billed To</div>
                     <div style="font-weight:700;margin-top:4px;">{{ $invoice->customer?->name }}</div>
                     <div style="font-size:13px;color:var(--bp-text-muted);">{{ $invoice->customer?->email }} · {{ $invoice->customer?->phone }}</div>
                     @if($invoice->customer?->gstin)<div style="font-size:12px;margin-top:3px;">GSTIN: {{ $invoice->customer->gstin }}</div>@endif
                     @if($invoice->place_of_supply)<div style="font-size:12px;color:var(--bp-text-muted);">Place of Supply: {{ $invoice->place_of_supply }}</div>@endif
                 </div>
-                <div style="padding:14px;background:var(--bp-surface-alt);border-radius:10px;">
+                <div style="padding:14px;background:var(--bp-surface-alt);border-radius:10px;min-width:0;overflow-wrap:anywhere;">
                     <div style="font-size:11px;font-weight:700;color:var(--bp-text-muted);text-transform:uppercase;">Payment Summary</div>
                     <div style="font-size:13px;margin-top:4px;">Total: <strong>{{ $sym }}{{ number_format((float)$invoice->total_amount, 2) }}</strong></div>
                     <div style="font-size:13px;">Paid: <strong style="color:var(--bp-emerald);">{{ $sym }}{{ number_format((float)$invoice->paid_amount, 2) }}</strong></div>
@@ -88,7 +88,7 @@
             </div>
 
             <div style="display:flex;justify-content:flex-end;margin-top:16px;">
-                <div style="width:270px;display:flex;flex-direction:column;gap:6px;font-size:13.5px;">
+                <div style="width:100%;max-width:290px;display:flex;flex-direction:column;gap:6px;font-size:13.5px;">
                     <div style="display:flex;justify-content:space-between;"><span>Subtotal</span><strong>{{ $sym }}{{ number_format((float)$invoice->subtotal, 2) }}</strong></div>
                     @if($invoice->gst_type === 'intra_state' || (float)$invoice->cgst_amount > 0 || (float)$invoice->sgst_amount > 0)
                         <div style="display:flex;justify-content:space-between;"><span>CGST ({{ number_format((float)$invoice->tax_rate / 2, 2) }}%)</span><span>{{ $sym }}{{ number_format((float)$invoice->cgst_amount, 2) }}</span></div>
