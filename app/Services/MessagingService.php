@@ -158,6 +158,9 @@ class MessagingService
                 if ($targetHost && ($targetHost === $appHost || str_contains($hostOrUrl, '/admin/settings'))) {
                     return ['ok' => false, 'mailer' => 'email_webhook', 'message' => 'Webhook URL cannot point to BizPilot itself — paste your Google Apps Script URL (https://script.google.com/macros/s/.../exec).'];
                 }
+                if (str_contains($hostOrUrl, '/macros/library/')) {
+                    return ['ok' => false, 'mailer' => 'email_webhook', 'message' => 'You pasted the Google Apps Script Library URL — copy the Web App URL (starts with https://script.google.com/macros/s/... and ends with /exec).'];
+                }
                 $res = Http::timeout(15)->post($hostOrUrl, [
                     'to' => $toEmail,
                     'subject' => $subject,
@@ -175,7 +178,16 @@ class MessagingService
                         return ['ok' => false, 'mailer' => 'email_webhook', 'message' => $err];
                     }
                     if (str_contains($lowerBody, '<html') || str_contains($lowerBody, '<!doctype')) {
-                        $err = 'Google Apps Script returned a Google login/error page — set "Who has access" to "Anyone" and Deploy > Manage deployments > New version.';
+                        $detail = '';
+                        if (preg_match('/(?:Exception|Error|TypeError|SyntaxError|ReferenceError)\s*:[^<\r\n]{4,180}/i', $rawBody, $m)) {
+                            $detail = ' (' . trim(html_entity_decode(strip_tags($m[0]))) . ')';
+                        } elseif (preg_match('/<title[^>]*>(.*?)<\/title>/is', $rawBody, $m)) {
+                            $title = trim(html_entity_decode(strip_tags($m[1])));
+                            if ($title !== '') {
+                                $detail = " (Google page: {$title})";
+                            }
+                        }
+                        $err = 'Google Apps Script returned a Google login/error page'.$detail.' — set "Who has access" to "Anyone" and click Edit (pencil) > Version: New version > Deploy.';
                         ActivityLog::record('messaging', 'email_failed', "{$summary} failed: {$err}");
 
                         return ['ok' => false, 'mailer' => 'email_webhook', 'message' => $err];
