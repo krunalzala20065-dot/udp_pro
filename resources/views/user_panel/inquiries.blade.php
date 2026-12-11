@@ -27,7 +27,7 @@
                         <td><span class="bp-badge {{ in_array($inq->status, ['responded','converted','closed']) ? 'bp-badge-emerald' : 'bp-badge-amber' }}">{{ ucwords(str_replace('_', ' ', $inq->status)) }}</span></td>
                         <td style="font-size:12.5px;">
                             @if($inq->admin_response)
-                                <div style="padding:8px 10px;border-radius:8px;background:var(--bp-emerald-soft);color:var(--bp-text);">
+                                <div style="padding:8px 10px;border-radius:8px;background:var(--bp-emerald-soft);color:#065f46;">
                                     {{ $inq->admin_response }}
                                 </div>
                             @else

@@ -30,7 +30,7 @@
                         <td><span class="bp-badge {{ in_array($t->status, ['resolved','closed']) ? 'bp-badge-emerald' : 'bp-badge-indigo' }}">{{ strtoupper(str_replace('_', ' ', $t->status)) }}</span></td>
                         <td style="font-size:13px;">
                             @if($t->admin_reply)
-                                <div style="padding:8px 10px;background:var(--bp-emerald-soft);border-radius:8px;color:var(--bp-text);">
+                                <div style="padding:8px 10px;background:var(--bp-emerald-soft);border-radius:8px;color:#065f46;">
                                     {{ \Illuminate\Support\Str::limit($t->admin_reply, 90) }}
                                     <div style="font-size:11px;margin-top:4px;opacity:0.8;">{{ $t->replied_at?->diffForHumans() }}</div>
                                 </div>

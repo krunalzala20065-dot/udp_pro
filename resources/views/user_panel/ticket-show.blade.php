@@ -52,7 +52,7 @@
                 @if($ticket->admin_reply && $replies->isEmpty())
                     <div class="bp-timeline-item" style="border-left:4px solid var(--bp-teal);background:var(--bp-emerald-soft);">
                         <div style="flex:1;">
-                            <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--bp-emerald);margin-bottom:4px;">
+                            <div style="display:flex;justify-content:space-between;font-size:12px;color:#065f46;margin-bottom:4px;">
                                 <strong>Support Team</strong>
                                 <span>{{ $ticket->replied_at?->format('M d, Y H:i') }}</span>
                             </div>
