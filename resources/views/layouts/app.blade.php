@@ -212,16 +212,33 @@
             </form>
         </div>
     </aside>
+    <script>
+        (function () {
+            try {
+                var nav = document.querySelector('#bpSidebar .bp-nav');
+                if (!nav) return;
+                var saved = sessionStorage.getItem('bp_sidebar_scroll');
+                if (saved !== null) {
+                    nav.scrollTop = parseInt(saved, 10) || 0;
+                } else {
+                    var active = nav.querySelector('a.bp-nav-link.active');
+                    if (active && active.scrollIntoView) {
+                        active.scrollIntoView({ block: 'nearest' });
+                    }
+                }
+                var saveScroll = function () {
+                    try { sessionStorage.setItem('bp_sidebar_scroll', String(nav.scrollTop)); } catch (e) {}
+                };
+                nav.addEventListener('scroll', saveScroll, { passive: true });
+                nav.querySelectorAll('a.bp-nav-link').forEach(function (link) {
+                    link.addEventListener('click', saveScroll);
+                });
+            } catch (e) {}
+        })();
+    </script>
 
     <!-- Main Workspace -->
     <div class="bp-main">
-        <div class="bp-live-bg" aria-hidden="true">
-            <canvas class="bp-live-canvas"></canvas>
-            <span class="bp-live-orb bp-live-orb-a"></span>
-            <span class="bp-live-orb bp-live-orb-b"></span>
-            <span class="bp-live-orb bp-live-orb-c"></span>
-            <div class="bp-live-grid"></div>
-        </div>
         <header class="bp-topbar">
             <div class="bp-topbar-left">
                 <button type="button" class="bp-mobile-toggle" id="bpMobileToggle" aria-label="Toggle Menu">☰</button>

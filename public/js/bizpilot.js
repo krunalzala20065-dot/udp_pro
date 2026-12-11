@@ -151,8 +151,8 @@ document.addEventListener('DOMContentLoaded', () => {
                         searchDropdown.innerHTML = data.results.map(item => `
                             <a href="${item.url}" class="bp-search-item">
                                 <div>
-                                    <div style="font-weight:600;color:#0f172a;">${escapeHtml(item.title)}</div>
-                                    <div style="font-size:12px;color:#64748b;">${escapeHtml(item.subtitle || '')}</div>
+                                    <div style="font-weight:600;color:var(--bp-text);">${escapeHtml(item.title)}</div>
+                                    <div style="font-size:12px;color:var(--bp-text-muted);">${escapeHtml(item.subtitle || '')}</div>
                                 </div>
                                 <span class="bp-badge bp-badge-indigo">${escapeHtml(item.type)}</span>
                             </a>
