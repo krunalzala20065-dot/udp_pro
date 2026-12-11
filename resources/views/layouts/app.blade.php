@@ -242,7 +242,7 @@
 
             <div class="bp-topbar-right">
                 @if(($accessibleBusinesses ?? collect())->count() > 1)
-                    <form method="POST" action="{{ route('businesses.switch', $businessProfile->id ?? 1) }}" style="display:inline-flex;align-items:center;" onchange="this.action='{{ url('/businesses') }}/'+this.biz.value+'/switch'; this.submit();">
+                    <form method="POST" action="{{ route('businesses.switch', $businessProfile->id ?? 1) }}" class="bp-desktop-only" style="display:inline-flex;align-items:center;" onchange="this.action='{{ url('/businesses') }}/'+this.biz.value+'/switch'; this.submit();">
                         @csrf
                         <select name="biz" class="bp-select" style="padding:5px 10px;font-size:12px;max-width:170px;">
                             @foreach($accessibleBusinesses as $bizOpt)
@@ -251,16 +251,16 @@
                         </select>
                     </form>
                 @endif
-                <select aria-label="Language" class="bp-select" style="padding:5px 10px;font-size:12px;width:auto;" onchange="window.location='{{ url('/locale') }}/'+this.value">
+                <select aria-label="Language" class="bp-select bp-desktop-only" style="padding:5px 10px;font-size:12px;width:auto;" onchange="window.location='{{ url('/locale') }}/'+this.value">
                     <option value="en" @selected(app()->getLocale() === 'en')>EN</option>
                     <option value="hi" @selected(app()->getLocale() === 'hi')>हिंदी</option>
                     <option value="es" @selected(app()->getLocale() === 'es')>ES</option>
                 </select>
                 <button type="button" id="bpThemeToggle" class="bp-btn bp-btn-sm bp-btn-outline">🌙 Dark</button>
-                <a href="{{ route('sales.create') }}" class="bp-btn bp-btn-sm bp-btn-primary">{{ __('+ New Sale') }}</a>
-                <a href="{{ route('ai.assistant') }}" class="bp-btn bp-btn-sm bp-btn-soft">{{ __('Ask AI') }}</a>
+                <a href="{{ route('sales.create') }}" class="bp-btn bp-btn-sm bp-btn-primary bp-desktop-only">{{ __('+ New Sale') }}</a>
+                <a href="{{ route('ai.assistant') }}" class="bp-btn bp-btn-sm bp-btn-soft bp-desktop-only">{{ __('Ask AI') }}</a>
                 @if($user->isAdmin())
-                    <a href="{{ route('admin.settings') }}" class="bp-btn bp-btn-sm bp-btn-outline" title="{{ __('Settings & Backups') }}">⚙️ Settings</a>
+                    <a href="{{ route('admin.settings') }}" class="bp-btn bp-btn-sm bp-btn-outline bp-desktop-only" title="{{ __('Settings & Backups') }}">⚙️ Settings</a>
                 @endif
 
                 <div class="bp-popover-wrap">
@@ -349,6 +349,30 @@
         </main>
     </div>
 </div>
+
+<!-- Fixed Mobile Bottom Navigation Bar -->
+<nav class="bp-mobile-bottom-nav" aria-label="Mobile Operations Navigation">
+    <a href="{{ route('dashboard') }}" class="bp-bottom-tab {{ request()->routeIs('dashboard') ? 'active' : '' }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+        <span>Home</span>
+    </a>
+    <a href="{{ route('sales.index') }}" class="bp-bottom-tab {{ request()->routeIs('sales.*') ? 'active' : '' }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/></svg>
+        <span>Sales</span>
+    </a>
+    <a href="{{ route('invoices.index') }}" class="bp-bottom-tab {{ request()->routeIs('invoices.*') ? 'active' : '' }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        <span>Billing</span>
+    </a>
+    <a href="{{ route('ai.assistant') }}" class="bp-bottom-tab {{ request()->routeIs('ai.*') ? 'active' : '' }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        <span>AI Hub</span>
+    </a>
+    <button type="button" class="bp-bottom-tab" data-sidebar-open>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        <span>Menu</span>
+    </button>
+</nav>
 
 <script src="{{ asset('js/bizpilot-charts.js') }}"></script>
 <script src="{{ asset('js/bizpilot.js') }}?v={{ @filemtime(public_path('js/bizpilot.js')) }}"></script>

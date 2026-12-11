@@ -2,20 +2,25 @@ document.addEventListener('DOMContentLoaded', () => {
     // Dark / Light Theme Toggle
     const themeToggle = document.getElementById('bpThemeToggle');
     const syncThemeLabel = () => {
-        if (!themeToggle) return;
         const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-        themeToggle.textContent = isDark ? '☀️ Light' : '🌙 Dark';
+        document.querySelectorAll('#bpThemeToggle, .bp-theme-toggle-btn').forEach(btn => {
+            btn.textContent = isDark ? '☀️ Light' : '🌙 Dark';
+        });
     };
     syncThemeLabel();
+    const toggleTheme = () => {
+        const current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+        const next = current === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        try { localStorage.setItem('bp_theme', next); } catch {}
+        syncThemeLabel();
+    };
     if (themeToggle) {
-        themeToggle.addEventListener('click', () => {
-            const current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
-            const next = current === 'dark' ? 'light' : 'dark';
-            document.documentElement.setAttribute('data-theme', next);
-            try { localStorage.setItem('bp_theme', next); } catch {}
-            syncThemeLabel();
-        });
+        themeToggle.addEventListener('click', toggleTheme);
     }
+    document.querySelectorAll('.bp-theme-toggle-btn').forEach(btn => {
+        if (btn !== themeToggle) btn.addEventListener('click', toggleTheme);
+    });
 
     // Password Visibility Eye Toggle across all password fields
     const eyeOpenSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
@@ -55,17 +60,38 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // Mobile sidebar toggle
+    // Mobile sidebar & drawer toggle
     const sidebar = document.getElementById('bpSidebar');
     const toggleBtn = document.getElementById('bpMobileToggle');
     if (sidebar && toggleBtn) {
         toggleBtn.addEventListener('click', () => sidebar.classList.toggle('open'));
+        document.querySelectorAll('[data-sidebar-open]').forEach(btn => {
+            btn.addEventListener('click', () => sidebar.classList.add('open'));
+        });
         document.addEventListener('click', (e) => {
             if (window.innerWidth <= 860 && sidebar.classList.contains('open')
-                && !sidebar.contains(e.target) && !toggleBtn.contains(e.target)) {
+                && !sidebar.contains(e.target) && !toggleBtn.contains(e.target)
+                && !e.target.closest('[data-sidebar-open]')) {
                 sidebar.classList.remove('open');
             }
         });
+    }
+
+    const mobileDrawer = document.getElementById('bpMobileDrawer');
+    const drawerBackdrop = document.getElementById('bpDrawerBackdrop');
+    if (mobileDrawer && drawerBackdrop) {
+        const closeDrawer = () => {
+            mobileDrawer.classList.remove('open');
+            drawerBackdrop.classList.remove('open');
+        };
+        document.querySelectorAll('[data-drawer-open]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                mobileDrawer.classList.add('open');
+                drawerBackdrop.classList.add('open');
+            });
+        });
+        document.querySelectorAll('[data-drawer-close]').forEach(btn => btn.addEventListener('click', closeDrawer));
+        drawerBackdrop.addEventListener('click', closeDrawer);
     }
 
     // Notification popover
