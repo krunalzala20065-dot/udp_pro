@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
 use App\Models\Customer;
+use App\Services\PdfInvoiceService;
 use App\Services\QueryFilterService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -103,6 +105,20 @@ class CustomerController extends Controller
         $loyaltyPoints = (int) floor($lifetimeSpend / 100);
 
         return view('customers.show', compact('customer', 'lifetimeSpend', 'outstandingBalance', 'loyaltyPoints'));
+    }
+
+    public function downloadStatementPdf(Customer $customer, PdfInvoiceService $pdfService): Response
+    {
+        $pdfBinary = $pdfService->generateCustomerStatementPdf($customer);
+        $safeSlug = preg_replace('/[^a-zA-Z0-9_-]+/', '_', strtolower($customer->name)) ?: 'customer';
+        $filename = "statement_{$safeSlug}_{$customer->id}.pdf";
+        ActivityLog::record('customers', 'statement_pdf', "Downloaded account statement PDF for {$customer->name}.");
+
+        return response($pdfBinary, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => "attachment; filename=\"{$filename}\"",
+            'Content-Length' => strlen($pdfBinary),
+        ]);
     }
 
     public function edit(Customer $customer): View

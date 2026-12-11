@@ -177,6 +177,7 @@ Route::middleware(['auth', 'role:admin,manager,staff'])->group(function () {
     Route::post('/quotations/{quotation}/convert', [QuotationController::class, 'convertToSale'])->name('quotations.convert');
 
     // Customers (Module 3)
+    Route::get('/customers/{customer}/statement-pdf', [CustomerController::class, 'downloadStatementPdf'])->name('customers.statement-pdf');
     Route::resource('customers', CustomerController::class);
 
     // Inventory & Stock (Module 6)
@@ -233,6 +234,7 @@ Route::middleware(['auth', 'role:admin,manager,staff'])->group(function () {
     Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
     Route::get('/reports/export', [ReportController::class, 'exportFinancialSummary'])->name('reports.export');
     Route::get('/reports/gst-export', [ReportController::class, 'exportGstr'])->name('reports.gst-export');
+    Route::post('/reports/overdue-reminders', [ReportController::class, 'sendBulkOverdueReminders'])->name('reports.overdue-reminders');
 
     // Excel / CSV Import & Export (Module 12)
     Route::get('/data-transfer', [DataTransferController::class, 'index'])->name('data-transfer.index');

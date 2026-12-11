@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\CustomerUpdateMail;
+use App\Models\ActivityLog;
+use App\Models\BusinessProfile;
 use App\Models\Customer;
 use App\Models\Expense;
 use App\Models\Income;
@@ -10,9 +13,12 @@ use App\Models\Payment;
 use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\Sale;
+use App\Services\MessagingService;
 use App\Services\PdfInvoiceService;
 use App\Services\SpreadsheetService;
+use App\Services\UpiPaymentService;
 use Carbon\Carbon;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
@@ -121,6 +127,8 @@ class ReportController extends Controller
             'b2c_count' => $gstInvoices->filter(fn ($i) => empty($i->customer?->gstin))->count(),
         ];
 
+        [$agingBuckets, $overdueCustomerAccounts] = $this->buildDueAgingData();
+
         return view('reports.index', compact(
             'start',
             'end',
@@ -142,7 +150,9 @@ class ReportController extends Controller
             'potentialRetail',
             'overdueReceivables',
             'gstSummary',
-            'gstInvoices'
+            'gstInvoices',
+            'agingBuckets',
+            'overdueCustomerAccounts'
         ));
     }
 
@@ -244,5 +254,159 @@ class ReportController extends Controller
         }
 
         return $sheets->streamCsv("bizpilot_gstr1_{$start}_to_{$end}.csv", $headers, $rows);
+    }
+
+    public function sendBulkOverdueReminders(Request $request): RedirectResponse
+    {
+        $profile = BusinessProfile::current();
+        $sym = $profile->currency_symbol ?? '₹';
+        [, $overdueAccounts] = $this->buildDueAgingData($profile);
+
+        if ($overdueAccounts->isEmpty()) {
+            return back()->with('error', 'No overdue customer balances found right now.');
+        }
+
+        $emailsSent = 0;
+        $whatsappSent = 0;
+        $customersProcessed = 0;
+
+        foreach ($overdueAccounts as $row) {
+            /** @var Customer $cust */
+            $cust = $row['customer'];
+            $dueFormatted = $sym.number_format((float) $row['overdue_amount'], 2);
+            $invList = implode(', ', array_slice($row['invoice_numbers'], 0, 4));
+            $body = "Hi {$cust->name},\n\nThis is a friendly payment reminder from {$profile->business_name}.\nYou currently have an overdue balance of {$dueFormatted} across {$row['invoices_count']} invoice(s) ({$invList}).\n\nPlease clear the pending dues at your earliest convenience or download your account statement from our portal.";
+
+            $waMsg = "Payment Reminder from {$profile->business_name}: Hello {$cust->name}, your overdue balance of {$dueFormatted} (Invoices: {$invList}) is pending for {$row['max_days_overdue']} day(s). Please arrange payment or reply for assistance.";
+            if ($row['pay_url']) {
+                $waMsg .= ' Pay via UPI: '.$row['pay_url'];
+            }
+
+            if (! empty($cust->email)) {
+                $mailRes = MessagingService::dispatchEmailEvent(
+                    'reminders',
+                    $cust->email,
+                    new CustomerUpdateMail(
+                        mailSubject: "Payment Due Reminder ({$dueFormatted}) — {$profile->business_name}",
+                        heading: 'Overdue Payment Reminder',
+                        greetingName: $cust->name,
+                        bodyText: $body,
+                        actionLabel: $row['pay_url'] ? 'Pay Online / View Invoice' : 'Open Customer Portal',
+                        actionUrl: $row['pay_url'] ?: url('/portal'),
+                        profile: $profile
+                    ),
+                    "Overdue reminder for {$cust->name}",
+                    $profile
+                );
+                if ($mailRes['ok']) {
+                    $emailsSent++;
+                }
+            }
+
+            $waRes = MessagingService::dispatchWhatsAppEvent(
+                'reminders',
+                $cust->phone,
+                $waMsg,
+                $cust->email,
+                $cust->id,
+                $profile
+            );
+            if ($waRes['sent']) {
+                $whatsappSent++;
+            }
+
+            $customersProcessed++;
+        }
+
+        ActivityLog::record('reports', 'bulk_overdue_reminders', "Bulk overdue reminders processed for {$customersProcessed} customer(s): {$emailsSent} email(s), {$whatsappSent} WhatsApp message(s).");
+
+        return back()->with('success', "Processed overdue reminders for {$customersProcessed} customer(s): {$emailsSent} email(s) dispatched, {$whatsappSent} WhatsApp alert(s) sent.");
+    }
+
+    /**
+     * @return array{0: array<string, float>, 1: \Illuminate\Support\Collection}
+     */
+    private function buildDueAgingData(?BusinessProfile $profile = null): array
+    {
+        $profile ??= BusinessProfile::current();
+        $sym = $profile->currency_symbol ?? '₹';
+        $today = Carbon::today();
+
+        $openInvoices = Invoice::with('customer')
+            ->where('status', '!=', 'cancelled')
+            ->whereRaw('total_amount > paid_amount')
+            ->get();
+
+        $buckets = [
+            'current' => 0.0,
+            'days_1_30' => 0.0,
+            'days_31_60' => 0.0,
+            'days_61_plus' => 0.0,
+        ];
+
+        $byCustomer = [];
+        foreach ($openInvoices as $inv) {
+            $dueAmt = $inv->balanceDue();
+            if ($dueAmt <= 0.009) {
+                continue;
+            }
+
+            $daysOver = 0;
+            if ($inv->due_date && $inv->due_date->lt($today)) {
+                $daysOver = (int) $inv->due_date->diffInDays($today);
+            } elseif ($inv->status === 'overdue') {
+                $daysOver = 1;
+            }
+
+            if ($daysOver <= 0) {
+                $buckets['current'] += $dueAmt;
+                continue;
+            } elseif ($daysOver <= 30) {
+                $buckets['days_1_30'] += $dueAmt;
+            } elseif ($daysOver <= 60) {
+                $buckets['days_31_60'] += $dueAmt;
+            } else {
+                $buckets['days_61_plus'] += $dueAmt;
+            }
+
+            if (! $inv->customer) {
+                continue;
+            }
+
+            $cid = $inv->customer->id;
+            if (! isset($byCustomer[$cid])) {
+                $byCustomer[$cid] = [
+                    'customer' => $inv->customer,
+                    'invoices_count' => 0,
+                    'invoice_numbers' => [],
+                    'max_days_overdue' => 0,
+                    'overdue_amount' => 0.0,
+                    'pay_url' => null,
+                ];
+            }
+
+            $byCustomer[$cid]['invoices_count']++;
+            $byCustomer[$cid]['invoice_numbers'][] = $inv->invoice_number;
+            $byCustomer[$cid]['overdue_amount'] += $dueAmt;
+            $byCustomer[$cid]['max_days_overdue'] = max($byCustomer[$cid]['max_days_overdue'], $daysOver);
+            if (! $byCustomer[$cid]['pay_url'] && $inv->payment_token) {
+                $byCustomer[$cid]['pay_url'] = route('pay.show', $inv->payment_token);
+            }
+        }
+
+        $accounts = collect($byCustomer)
+            ->map(function (array $row) use ($profile, $sym) {
+                $days = $row['max_days_overdue'];
+                $row['bucket_label'] = $days <= 30 ? '1-30 Days' : ($days <= 60 ? '31-60 Days' : '61+ Days');
+                $digits = UpiPaymentService::normalizeWhatsAppDigits((string) ($row['customer']->phone ?? ''));
+                $text = "Payment Reminder from {$profile->business_name}: Hi {$row['customer']->name}, {$sym}".number_format($row['overdue_amount'], 2)." is overdue ({$days} day(s)).".($row['pay_url'] ? ' Pay online: '.$row['pay_url'] : '');
+                $row['wa_link'] = $digits !== '' ? 'https://wa.me/'.$digits.'?text='.rawurlencode($text) : null;
+
+                return $row;
+            })
+            ->sortByDesc('overdue_amount')
+            ->values();
+
+        return [$buckets, $accounts];
     }
 }

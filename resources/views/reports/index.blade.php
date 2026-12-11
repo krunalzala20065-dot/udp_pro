@@ -158,6 +158,82 @@
         </table>
     </div>
 </div>
+
+<!-- Overdue Due-Aging Report & 1-Click Bulk Reminders -->
+<div class="bp-card" style="margin-top:20px;">
+    <div class="bp-card-head">
+        <div>
+            <h2 class="bp-card-title">Overdue Due-Aging Report &amp; Bulk Reminders</h2>
+            <div style="font-size:12px;color:var(--bp-text-muted);">Customer receivables grouped by overdue bucket with 1-click Statement PDF &amp; WhatsApp/Email reminders</div>
+        </div>
+        @if(($overdueCustomerAccounts ?? collect())->isNotEmpty())
+            <form method="POST" action="{{ route('reports.overdue-reminders') }}" onsubmit="return confirm('Send overdue reminder alerts via Email & WhatsApp to all overdue customers?')">
+                @csrf
+                <button type="submit" class="bp-btn bp-btn-sm bp-btn-primary">📣 Send Bulk Overdue Reminders ({{ $overdueCustomerAccounts->count() }})</button>
+            </form>
+        @endif
+    </div>
+    <div class="bp-card-body" style="padding:14px 20px;">
+        <div class="bp-grid bp-grid-4" style="gap:10px;">
+            <div style="padding:10px 12px;border-radius:10px;background:var(--bp-surface-alt);">
+                <div style="font-size:11px;color:var(--bp-text-muted);font-weight:700;text-transform:uppercase;">Current (Not Due)</div>
+                <div style="font-size:16px;font-weight:800;margin-top:2px;">{{ $sym }}{{ number_format($agingBuckets['current'] ?? 0, 2) }}</div>
+            </div>
+            <div style="padding:10px 12px;border-radius:10px;background:var(--bp-amber-soft);">
+                <div style="font-size:11px;color:var(--bp-amber);font-weight:700;text-transform:uppercase;">1–30 Days Overdue</div>
+                <div style="font-size:16px;font-weight:800;color:var(--bp-amber);margin-top:2px;">{{ $sym }}{{ number_format($agingBuckets['days_1_30'] ?? 0, 2) }}</div>
+            </div>
+            <div style="padding:10px 12px;border-radius:10px;background:var(--bp-rose-soft);">
+                <div style="font-size:11px;color:var(--bp-rose);font-weight:700;text-transform:uppercase;">31–60 Days Overdue</div>
+                <div style="font-size:16px;font-weight:800;color:var(--bp-rose);margin-top:2px;">{{ $sym }}{{ number_format($agingBuckets['days_31_60'] ?? 0, 2) }}</div>
+            </div>
+            <div style="padding:10px 12px;border-radius:10px;background:var(--bp-rose-soft);border:1px solid rgba(220,38,38,0.25);">
+                <div style="font-size:11px;color:var(--bp-rose);font-weight:700;text-transform:uppercase;">61+ Days Overdue</div>
+                <div style="font-size:16px;font-weight:800;color:var(--bp-rose);margin-top:2px;">{{ $sym }}{{ number_format($agingBuckets['days_61_plus'] ?? 0, 2) }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="bp-table-wrap">
+        <table class="bp-table">
+            <thead>
+            <tr>
+                <th>Customer</th>
+                <th>Contact</th>
+                <th>Overdue Invoices</th>
+                <th>Aging Bucket</th>
+                <th style="text-align:right;">Overdue Amount</th>
+                <th style="text-align:right;">Quick Actions</th>
+            </tr>
+            </thead>
+            <tbody>
+            @forelse(($overdueCustomerAccounts ?? collect()) as $row)
+                @php $oc = $row['customer']; @endphp
+                <tr>
+                    <td>
+                        <a href="{{ route('customers.show', $oc) }}" style="font-weight:700;">{{ $oc->name }}</a>
+                        <div style="font-size:11.5px;color:var(--bp-text-muted);">{{ $oc->company ?: 'Individual' }}</div>
+                    </td>
+                    <td style="font-size:12.5px;">
+                        <div>{{ $oc->email ?: '—' }}</div>
+                        <div style="color:var(--bp-text-muted);">{{ $oc->phone ?: '' }}</div>
+                    </td>
+                    <td>{{ $row['invoices_count'] }} ({{ implode(', ', array_slice($row['invoice_numbers'], 0, 3)) }})</td>
+                    <td><span class="bp-badge {{ $row['max_days_overdue'] > 30 ? 'bp-badge-rose' : 'bp-badge-amber' }}">{{ $row['bucket_label'] }} ({{ $row['max_days_overdue'] }}d)</span></td>
+                    <td style="text-align:right;font-weight:800;color:var(--bp-rose);">{{ $sym }}{{ number_format($row['overdue_amount'], 2) }}</td>
+                    <td style="text-align:right;white-space:nowrap;">
+                        <a href="{{ route('customers.statement-pdf', $oc) }}" class="bp-btn bp-btn-sm bp-btn-emerald">📄 Statement PDF</a>
+                        @if($row['wa_link'])
+                            <a href="{{ $row['wa_link'] }}" target="_blank" class="bp-btn bp-btn-sm bp-btn-outline">WhatsApp</a>
+                        @endif
+                    </td>
+                </tr>
+            @empty
+                <tr><td colspan="6" style="text-align:center;color:var(--bp-text-muted);padding:20px;">No overdue receivables right now.</td></tr>
+            @endforelse
+            </tbody>
+        </table>
+    </div>
+</div>
 @endsection
 
 @push('scripts')

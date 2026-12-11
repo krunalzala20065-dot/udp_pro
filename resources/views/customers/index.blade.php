@@ -86,6 +86,7 @@
                         <span class="bp-badge {{ $c->status === 'active' ? 'bp-badge-emerald' : 'bp-badge-rose' }}">{{ $c->status }}</span>
                     </td>
                     <td style="text-align:right;white-space:nowrap;">
+                        <a href="{{ route('customers.statement-pdf', $c) }}" class="bp-btn bp-btn-sm bp-btn-emerald" title="Download Customer Statement PDF">Statement PDF</a>
                         <a href="{{ route('customers.show', $c) }}" class="bp-btn bp-btn-sm bp-btn-outline">View</a>
                         <a href="{{ route('customers.edit', $c) }}" class="bp-btn bp-btn-sm bp-btn-soft">Edit</a>
                     </td>

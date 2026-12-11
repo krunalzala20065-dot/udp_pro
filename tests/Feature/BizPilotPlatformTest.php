@@ -1918,4 +1918,91 @@ class BizPilotPlatformTest extends TestCase
             'test_email' => 'customer@example.in',
         ])->assertRedirect()->assertSessionHas('error');
     }
+
+    public function test_customer_statement_pdf_and_overdue_aging_bulk_reminders(): void
+    {
+        $admin = $this->createUser('admin');
+        Http::fake([
+            'https://api.brevo.com/*' => Http::response(['messageId' => '<reminder-ok>'], 201),
+            'https://wa.test/*' => Http::response(['ok' => true], 200),
+        ]);
+
+        $this->actingAs($admin)->put('/admin/settings', [
+            'business_name' => 'BizPilot Collections',
+            'app_version' => '2.2.0',
+            'mail_controls_present' => 1,
+            'mail_mailer' => 'brevo',
+            'mail_password' => 'xkeysib-test-key',
+            'mail_from_address' => 'billing@bizpilot.in',
+            'mail_auto_enabled' => 1,
+            'mail_events' => ['reminders' => 1],
+            'wa_mode' => 'webhook',
+            'wa_webhook_url' => 'https://wa.test/send',
+            'wa_auto_enabled' => 1,
+            'wa_events' => ['reminders' => 1],
+        ])->assertRedirect();
+
+        $cust = Customer::create([
+            'business_id' => $admin->business_id,
+            'name' => 'Overdue Traders',
+            'company' => 'Overdue Traders LLP',
+            'email' => 'overdue@traders.in',
+            'phone' => '+919876543211',
+            'segment' => 'regular',
+            'status' => 'active',
+        ]);
+
+        $inv = Invoice::create([
+            'business_id' => $admin->business_id,
+            'customer_id' => $cust->id,
+            'invoice_number' => 'INV-AGING-001',
+            'issue_date' => now()->subDays(60)->toDateString(),
+            'due_date' => now()->subDays(45)->toDateString(),
+            'subtotal' => 2000,
+            'tax_rate' => 18,
+            'tax_amount' => 360,
+            'total_amount' => 2360,
+            'paid_amount' => 500,
+            'status' => 'overdue',
+            'payment_token' => 'tok-aging-001',
+        ]);
+
+        \App\Models\Payment::create([
+            'business_id' => $admin->business_id,
+            'invoice_id' => $inv->id,
+            'customer_id' => $cust->id,
+            'payment_number' => 'PAY-AGING-001',
+            'amount' => 500,
+            'payment_date' => now()->subDays(30)->toDateString(),
+            'payment_method' => 'upi',
+            'status' => 'completed',
+        ]);
+
+        // 1. Download Customer Account Statement PDF
+        $pdfRes = $this->actingAs($admin)->get("/customers/{$cust->id}/statement-pdf");
+        $pdfRes->assertOk();
+        $this->assertStringContainsString('application/pdf', (string) $pdfRes->headers->get('content-type'));
+        $this->assertStringStartsWith('%PDF-1.4', $pdfRes->getContent());
+        $this->assertStringContainsString('ACCOUNT STATEMENT', $pdfRes->getContent());
+        $this->assertStringContainsString('INV-AGING-001', $pdfRes->getContent());
+
+        // 2. View Overdue Due-Aging Report on Reports page
+        $this->actingAs($admin)->get('/reports')
+            ->assertOk()
+            ->assertSee('Overdue Due-Aging Report')
+            ->assertSee('Overdue Traders')
+            ->assertSee('31-60 Days')
+            ->assertSee('INV-AGING-001');
+
+        // 3. Send 1-click Bulk Overdue Reminders (Email + WhatsApp)
+        $this->actingAs($admin)->post('/reports/overdue-reminders')
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        Http::assertSent(fn ($req) => $req->url() === 'https://api.brevo.com/v3/smtp/email'
+            && $req['to'][0]['email'] === 'overdue@traders.in');
+        Http::assertSent(fn ($req) => $req->url() === 'https://wa.test/send'
+            && $req['phone'] === '919876543211'
+            && str_contains($req['message'], 'INV-AGING-001'));
+    }
 }

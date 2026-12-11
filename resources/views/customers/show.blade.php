@@ -10,6 +10,7 @@
         <p class="bp-page-sub">{{ $customer->company ?: 'Individual Account' }} · Segment: <strong>{{ strtoupper($customer->segment) }}</strong> · Loyalty: <strong>{{ $loyaltyPoints ?? 0 }} pts</strong>{{ $customer->gstin ? ' · GSTIN: '.$customer->gstin : '' }}</p>
     </div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a href="{{ route('customers.statement-pdf', $customer) }}" class="bp-btn bp-btn-emerald">📄 Statement PDF</a>
         <a href="{{ route('sales.create') }}" class="bp-btn bp-btn-primary">+ New Sale</a>
         <a href="{{ route('customers.edit', $customer) }}" class="bp-btn bp-btn-soft">Edit Profile</a>
         <form method="POST" action="{{ route('customers.destroy', $customer) }}" onsubmit="return confirm('Delete this customer?')">

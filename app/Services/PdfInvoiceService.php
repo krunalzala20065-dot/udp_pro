@@ -16,18 +16,24 @@ class PdfInvoiceService
     private float $pageWidth = 595.28;  // A4 width in pt
     private float $pageHeight = 841.89; // A4 height in pt
 
+    private function currencyLabel(?BusinessProfile $profile = null): string
+    {
+        $profile ??= BusinessProfile::current();
+        $currency = $profile->currency_symbol ?: '₹';
+
+        return match ($currency) {
+            '₹' => 'Rs. ',
+            '€' => 'EUR ',
+            '£' => 'GBP ',
+            default => $currency,
+        };
+    }
+
     public function generateInvoicePdf(Invoice $invoice): string
     {
         $invoice->loadMissing(['customer', 'items', 'payments']);
         $profile = ($invoice->business_id ? BusinessProfile::find($invoice->business_id) : null) ?? BusinessProfile::current();
-        $currency = $profile->currency_symbol ?: '₹';
-        if ($currency === '₹') {
-            $currency = 'Rs. ';
-        } elseif ($currency === '€') {
-            $currency = 'EUR ';
-        } elseif ($currency === '£') {
-            $currency = 'GBP ';
-        }
+        $currency = $this->currencyLabel($profile);
 
         $this->pages = [];
         $this->startNewPage();
@@ -205,14 +211,7 @@ class PdfInvoiceService
     public function generateFinancialReportPdf(array $report): string
     {
         $profile = BusinessProfile::current();
-        $currency = $profile->currency_symbol ?: '₹';
-        if ($currency === '₹') {
-            $currency = 'Rs. ';
-        } elseif ($currency === '€') {
-            $currency = 'EUR ';
-        } elseif ($currency === '£') {
-            $currency = 'GBP ';
-        }
+        $currency = $this->currencyLabel($profile);
 
         $this->pages = [];
         $this->startNewPage();
@@ -274,6 +273,139 @@ class PdfInvoiceService
 
         $this->drawLine(40, 56, 555, 56, [0.88, 0.91, 0.94]);
         $this->drawText(40, 38, 'Generated on '.now()->format('M d, Y H:i').' by BizPilot Analytics', 8.5, false, [0.45, 0.51, 0.60]);
+
+        $this->pages[] = $this->currentStream;
+
+        return $this->compilePdf();
+    }
+
+    public function generateCustomerStatementPdf(\App\Models\Customer $customer): string
+    {
+        $profile = ($customer->business_id ? BusinessProfile::find($customer->business_id) : null) ?? BusinessProfile::current();
+        $currency = $this->currencyLabel($profile);
+
+        $invoices = $customer->invoices()
+            ->where('status', '!=', 'cancelled')
+            ->orderBy('issue_date')
+            ->orderBy('id')
+            ->get();
+
+        $payments = $customer->payments()
+            ->where('status', 'completed')
+            ->with('invoice')
+            ->orderBy('payment_date')
+            ->orderBy('id')
+            ->get();
+
+        $entries = collect();
+        foreach ($invoices as $inv) {
+            $entries->push([
+                'date' => $inv->issue_date?->toDateString() ?? $inv->created_at?->toDateString() ?? now()->toDateString(),
+                'sort' => ($inv->issue_date?->timestamp ?? 0).'-1-'.str_pad((string) $inv->id, 8, '0', STR_PAD_LEFT),
+                'ref' => $inv->invoice_number,
+                'desc' => 'Tax Invoice (Due '.($inv->due_date?->format('d M Y') ?? '-').')',
+                'debit' => (float) $inv->total_amount,
+                'credit' => 0.0,
+            ]);
+        }
+        foreach ($payments as $pay) {
+            $entries->push([
+                'date' => $pay->payment_date?->toDateString() ?? $pay->created_at?->toDateString() ?? now()->toDateString(),
+                'sort' => ($pay->payment_date?->timestamp ?? 0).'-2-'.str_pad((string) $pay->id, 8, '0', STR_PAD_LEFT),
+                'ref' => $pay->payment_number,
+                'desc' => 'Payment ('.strtoupper(str_replace('_', ' ', (string) $pay->payment_method)).($pay->invoice ? ' · '.$pay->invoice->invoice_number : '').')',
+                'debit' => 0.0,
+                'credit' => (float) $pay->amount,
+            ]);
+        }
+        $entries = $entries->sortBy('sort')->values();
+
+        $totalInvoiced = (float) $invoices->sum('total_amount');
+        $totalPaid = (float) $payments->sum('amount');
+        $balanceDue = (float) $invoices->sum(fn (Invoice $i) => $i->balanceDue());
+
+        $this->pages = [];
+        $this->startNewPage();
+
+        // Emerald/Forest Branded Header Banner
+        $this->drawRect(0, $this->pageHeight - 88, $this->pageWidth, 88, [0.024, 0.110, 0.082]);
+        $this->drawRect(0, $this->pageHeight - 92, $this->pageWidth, 4, [0.020, 0.588, 0.412]);
+        $this->drawText(40, $this->pageHeight - 36, $profile->business_name ?: 'BizPilot Technologies', 17, true, [1, 1, 1]);
+        $this->drawText(40, $this->pageHeight - 54, 'Customer Account Ledger & Balance Statement', 9.5, false, [0.82, 0.98, 0.90]);
+        $this->drawTextRight($this->pageWidth - 40, $this->pageHeight - 38, 'ACCOUNT STATEMENT', 16, true, [1, 1, 1]);
+        $this->drawTextRight($this->pageWidth - 40, $this->pageHeight - 56, 'Generated: '.now()->format('d M Y'), 9, false, [0.65, 0.95, 0.82]);
+
+        $y = $this->pageHeight - 118;
+
+        // Customer Card
+        $this->drawRect(40, $y - 68, 515, 68, [0.973, 0.980, 0.988], [0.886, 0.910, 0.941]);
+        $this->drawText(52, $y - 16, 'ACCOUNT HOLDER', 8, true, [0.39, 0.45, 0.55]);
+        $this->drawText(52, $y - 32, $customer->name.($customer->company ? ' — '.$customer->company : ''), 11, true, [0.06, 0.09, 0.16]);
+        $contact = collect([$customer->email, $customer->phone, $customer->city, $customer->gstin ? 'GSTIN: '.$customer->gstin : null])->filter()->implode('  |  ');
+        $this->drawText(52, $y - 50, $this->truncate($contact ?: 'Customer Account #'.$customer->id, 90), 8.5, false, [0.28, 0.33, 0.41]);
+
+        $y -= 86;
+
+        // Summary KPI Cards
+        $summaryCards = [
+            ['Total Invoiced', $currency.number_format($totalInvoiced, 2)],
+            ['Total Collected', $currency.number_format($totalPaid, 2)],
+            ['Balance Due', $currency.number_format($balanceDue, 2)],
+            ['Transactions', (string) $entries->count()],
+        ];
+        foreach ($summaryCards as $idx => [$lbl, $val]) {
+            $kx = 40 + ($idx * 130);
+            $this->drawRect($kx, $y - 44, 122, 44, [0.973, 0.980, 0.988], [0.886, 0.910, 0.941]);
+            $this->drawText($kx + 8, $y - 15, $lbl, 8, true, [0.39, 0.45, 0.55]);
+            $this->drawText($kx + 8, $y - 32, $this->truncate($val, 19), 9.5, true, [0.06, 0.09, 0.16]);
+        }
+
+        $y -= 68;
+        $drawStatementHeader = function (float $hy): void {
+            $this->drawRect(40, $hy - 20, 515, 22, [0.024, 0.110, 0.082]);
+            $this->drawText(48, $hy - 13, 'DATE', 8, true, [1, 1, 1]);
+            $this->drawText(115, $hy - 13, 'REF #', 8, true, [1, 1, 1]);
+            $this->drawText(205, $hy - 13, 'DETAILS', 8, true, [1, 1, 1]);
+            $this->drawTextRight(410, $hy - 13, 'BILLED (+)', 8, true, [1, 1, 1]);
+            $this->drawTextRight(480, $hy - 13, 'PAID (-)', 8, true, [1, 1, 1]);
+            $this->drawTextRight(548, $hy - 13, 'BALANCE', 8, true, [1, 1, 1]);
+        };
+
+        $drawStatementHeader($y);
+        $y -= 24;
+
+        $running = 0.0;
+        foreach ($entries as $idx => $entry) {
+            if ($y < 95) {
+                $this->pages[] = $this->currentStream;
+                $this->startNewPage();
+                $y = $this->pageHeight - 54;
+                $drawStatementHeader($y);
+                $y -= 24;
+            }
+            $running += $entry['debit'] - $entry['credit'];
+            if ($idx % 2 === 1) {
+                $this->drawRect(40, $y - 16, 515, 20, [0.976, 0.980, 0.988]);
+            }
+            $this->drawText(48, $y - 10, (string) $entry['date'], 8, false, [0.28, 0.33, 0.41]);
+            $this->drawText(115, $y - 10, $this->truncate((string) $entry['ref'], 16), 8, true, [0.06, 0.09, 0.16]);
+            $this->drawText(205, $y - 10, $this->truncate((string) $entry['desc'], 30), 8, false, [0.28, 0.33, 0.41]);
+            $this->drawTextRight(410, $y - 10, $entry['debit'] > 0 ? $currency.number_format($entry['debit'], 2) : '-', 8, false, [0.06, 0.09, 0.16]);
+            $this->drawTextRight(480, $y - 10, $entry['credit'] > 0 ? $currency.number_format($entry['credit'], 2) : '-', 8, false, [0.02, 0.59, 0.41]);
+            $this->drawTextRight(548, $y - 10, $currency.number_format($running, 2), 8, true, [0.06, 0.09, 0.16]);
+            $y -= 20;
+        }
+
+        if ($entries->isEmpty()) {
+            $this->drawText(50, $y - 12, 'No invoices or completed payments recorded for this customer yet.', 9, false, [0.39, 0.45, 0.55]);
+            $y -= 24;
+        }
+
+        $y = max(78, $y - 14);
+        $this->drawLine(40, $y + 10, 555, $y + 10, [0.82, 0.88, 0.85]);
+        $upiInfo = $profile->upi_id && $balanceDue > 0 ? 'UPI Payment ID: '.strtoupper((string) $profile->upi_id).'   |   ' : '';
+        $this->drawText(40, $y - 4, $upiInfo.'Net Open Balance: '.$currency.number_format($balanceDue, 2), 9, true, [0.02, 0.47, 0.34]);
+        $this->drawTextRight(555, $y - 4, 'BizPilot Operations Platform', 8.5, false, [0.45, 0.51, 0.60]);
 
         $this->pages[] = $this->currentStream;
 
