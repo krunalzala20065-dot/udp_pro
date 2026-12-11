@@ -117,56 +117,14 @@
             <h1 style="margin:4px 0 6px;font-size:clamp(22px,3vw,29px);font-weight:800;line-height:1.2;">Shop Catalog, Instant GST Bills &amp; 24h Support</h1>
             <p style="margin:0;font-size:13.5px;opacity:0.9;">Tap <strong>+ Add</strong> on any product, apply promo codes, pay via UPI QR, or track an existing invoice in seconds.</p>
         </div>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;">
-            <button type="button" data-tab-link="catalog" class="bp-btn bp-btn-outline" style="background:#ffffff;color:#312E81;border-color:#ffffff;">Browse Catalog ({{ $products->count() }})</button>
-            <button type="button" data-tab-link="track" class="bp-btn bp-btn-outline" style="background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.28);color:#fff;">Track Invoice</button>
-            <button type="button" data-tab-link="support" class="bp-btn bp-btn-outline" style="background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.28);color:#fff;">Support Desk</button>
+        <div class="bp-mobile-action-row">
+            <button type="button" data-tab-link="catalog" class="bp-btn bp-btn-sm bp-btn-outline" style="background:#ffffff;color:#312E81;border-color:#ffffff;">Browse Catalog ({{ $products->count() }})</button>
+            <button type="button" data-tab-link="track" class="bp-btn bp-btn-sm bp-btn-outline" style="background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.28);color:#fff;">Track Invoice</button>
+            <button type="button" data-tab-link="support" class="bp-btn bp-btn-sm bp-btn-outline" style="background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.28);color:#fff;">Support Desk</button>
         </div>
     </section>
 
-    <!-- Active Storefront Announcements -->
-    @if($announcements->isNotEmpty())
-        <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;">
-            @foreach($announcements as $ann)
-                @php
-                    $annBg = match($ann->type) {
-                        'success' => 'var(--bp-emerald-soft)',
-                        'warning' => 'var(--bp-amber-soft)',
-                        default => 'var(--bp-sky-soft)',
-                    };
-                    $annColor = match($ann->type) {
-                        'success' => 'var(--bp-emerald)',
-                        'warning' => 'var(--bp-amber)',
-                        default => 'var(--bp-sky)',
-                    };
-                @endphp
-                <div style="padding:12px 16px;border-radius:12px;background:{{ $annBg }};color:var(--bp-text);border:1px solid var(--bp-border);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
-                    <div><strong>{{ $ann->title }}:</strong> {{ $ann->message }}</div>
-                    <span class="bp-badge bp-badge-emerald" style="color:{{ $annColor }};">{{ strtoupper($ann->type) }}</span>
-                </div>
-            @endforeach
-        </div>
-    @endif
-
-    <!-- Active Promo Offers -->
-    @if($activeCoupons->isNotEmpty())
-        <div class="bp-card" style="margin-bottom:18px;border-left:4px solid var(--bp-emerald);">
-            <div class="bp-card-body" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 18px;">
-                <div style="font-size:13.5px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                    <strong>Available Promo Codes:</strong>
-                    @foreach($activeCoupons as $cp)
-                        <button type="button"
-                                class="bp-badge bp-badge-emerald bp-coupon-chip"
-                                data-code="{{ $cp->code }}"
-                                style="border:none;cursor:pointer;">
-                            {{ $cp->code }} ({{ $cp->discount_type === 'percent' ? number_format((float)$cp->discount_value, 0).'%' : $sym.number_format((float)$cp->discount_value, 0) }} OFF)
-                        </button>
-                    @endforeach
-                </div>
-                <span style="font-size:12px;color:var(--bp-text-muted);">Tap a code to apply inside Cart</span>
-            </div>
-        </div>
-    @endif
+    @include('partials.offers-banner', ['announcements' => $announcements, 'activeCoupons' => $activeCoupons, 'profile' => $profile, 'sym' => $sym, 'interactiveChips' => true])
 
     <!-- Clean Section Switcher Tabs -->
     <div class="bp-section-tabs" role="tablist" aria-label="Portal Sections">

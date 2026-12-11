@@ -24,17 +24,7 @@
     </div>
 </div>
 
-@if($announcements->isNotEmpty())
-    <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:20px;">
-        @foreach($announcements as $ann)
-            <div class="bp-alert {{ $ann->type === 'success' ? 'bp-alert-success' : ($ann->type === 'warning' ? 'bp-alert-error' : '') }}" style="{{ $ann->type === 'info' ? 'background:var(--bp-primary-soft);color:var(--bp-text);border:1px solid var(--bp-border);' : '' }}margin-bottom:0;">
-                <span><strong>{{ $ann->title }}:</strong> {{ $ann->message }}</span>
-            </div>
-        @endforeach
-    </div>
-@endif
-
-<div class="bp-grid bp-grid-4" style="margin-bottom:22px;">
+<div class="bp-grid bp-grid-4" style="margin-bottom:18px;">
     <div class="bp-kpi">
         <div>
             <div class="bp-kpi-label">My Orders</div>
@@ -69,75 +59,36 @@
     </div>
 </div>
 
-@if($activeCoupons->isNotEmpty())
-    <div class="bp-card" style="margin-bottom:22px;border-left:4px solid var(--bp-emerald);">
-        <div class="bp-card-body" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 20px;">
-            <div style="font-size:13.5px;">
-                <strong>Active Promo Codes for You:</strong>
-                @foreach($activeCoupons as $cp)
-                    <span class="bp-badge bp-badge-emerald" style="margin-left:6px;">
-                        {{ $cp->code }} ({{ $cp->discount_type === 'percent' ? number_format((float)$cp->discount_value, 0).'%' : $sym.number_format((float)$cp->discount_value, 0) }} OFF)
-                    </span>
-                @endforeach
-            </div>
-            <a href="{{ route('user.shop') }}" class="bp-btn bp-btn-sm bp-btn-emerald">Use in Shop →</a>
-        </div>
-    </div>
-@endif
+@include('partials.offers-banner', ['announcements' => $announcements, 'activeCoupons' => $activeCoupons, 'profile' => $profile, 'sym' => $sym, 'interactiveChips' => false])
 
-<div class="bp-grid bp-grid-2">
-    <div class="bp-card">
-        <div class="bp-card-head">
-            <h2 class="bp-card-title">Recent Orders & Invoices</h2>
-            <a href="{{ route('user.orders') }}" class="bp-btn bp-btn-sm bp-btn-soft">View All</a>
-        </div>
-        <div class="bp-table-wrap">
-            <table class="bp-table">
-                <thead><tr><th>Invoice #</th><th>Date</th><th>Status</th><th style="text-align:right;">Total</th><th style="text-align:right;">Action</th></tr></thead>
-                <tbody>
-                @forelse($recentInvoices as $inv)
-                    <tr>
-                        <td style="font-weight:700;">{{ $inv->invoice_number }}</td>
-                        <td>{{ $inv->issue_date?->format('M d, Y') }}</td>
-                        <td><span class="bp-badge {{ $inv->status === 'paid' ? 'bp-badge-emerald' : 'bp-badge-amber' }}">{{ strtoupper($inv->status) }}</span></td>
-                        <td style="text-align:right;font-weight:700;">{{ $sym }}{{ number_format((float)$inv->total_amount, 2) }}</td>
-                        <td style="text-align:right;white-space:nowrap;">
-                            @if($inv->balanceDue() > 0 && $inv->status !== 'cancelled')
-                                <a href="{{ route('pay.show', $inv->ensurePaymentToken()) }}" class="bp-btn bp-btn-sm bp-btn-primary">Pay UPI</a>
-                            @else
-                                <a href="{{ route('portal.invoice.pdf', ['invoice' => $inv->id, 'email' => $user->email]) }}" class="bp-btn bp-btn-sm bp-btn-soft">PDF</a>
-                            @endif
-                        </td>
-                    </tr>
-                @empty
-                    <tr><td colspan="5" style="text-align:center;padding:24px;color:var(--bp-text-muted);">No orders placed yet. <a href="{{ route('user.shop') }}">Browse Catalog →</a></td></tr>
-                @endforelse
-                </tbody>
-            </table>
-        </div>
+<div class="bp-card">
+    <div class="bp-card-head">
+        <h2 class="bp-card-title">Recent Orders &amp; Invoices</h2>
+        <a href="{{ route('user.orders') }}" class="bp-btn bp-btn-sm bp-btn-soft">View All</a>
     </div>
-
-    <div class="bp-card">
-        <div class="bp-card-head">
-            <h2 class="bp-card-title">My Recent Support Tickets</h2>
-            <a href="{{ route('user.tickets') }}" class="bp-btn bp-btn-sm bp-btn-soft">Support Desk</a>
-        </div>
-        <div class="bp-table-wrap">
-            <table class="bp-table">
-                <thead><tr><th>Ticket #</th><th>Subject</th><th>Status</th></tr></thead>
-                <tbody>
-                @forelse($tickets as $t)
-                    <tr>
-                        <td style="font-weight:700;"><a href="{{ route('user.tickets.show', $t) }}">{{ $t->ticket_number }}</a></td>
-                        <td>{{ $t->subject }}</td>
-                        <td><span class="bp-badge {{ in_array($t->status, ['resolved','closed']) ? 'bp-badge-emerald' : 'bp-badge-indigo' }}">{{ strtoupper($t->status) }}</span></td>
-                    </tr>
-                @empty
-                    <tr><td colspan="3" style="text-align:center;padding:24px;color:var(--bp-text-muted);">No support tickets submitted.</td></tr>
-                @endforelse
-                </tbody>
-            </table>
-        </div>
+    <div class="bp-table-wrap">
+        <table class="bp-table">
+            <thead><tr><th>Invoice #</th><th>Date</th><th>Status</th><th style="text-align:right;">Total</th><th style="text-align:right;">Action</th></tr></thead>
+            <tbody>
+            @forelse($recentInvoices as $inv)
+                <tr>
+                    <td style="font-weight:700;">{{ $inv->invoice_number }}</td>
+                    <td>{{ $inv->issue_date?->format('M d, Y') }}</td>
+                    <td><span class="bp-badge {{ $inv->status === 'paid' ? 'bp-badge-emerald' : 'bp-badge-amber' }}">{{ strtoupper($inv->status) }}</span></td>
+                    <td style="text-align:right;font-weight:700;">{{ $sym }}{{ number_format((float)$inv->total_amount, 2) }}</td>
+                    <td style="text-align:right;white-space:nowrap;">
+                        @if($inv->balanceDue() > 0 && $inv->status !== 'cancelled')
+                            <a href="{{ route('pay.show', $inv->ensurePaymentToken()) }}" class="bp-btn bp-btn-sm bp-btn-primary">Pay UPI</a>
+                        @else
+                            <a href="{{ route('portal.invoice.pdf', ['invoice' => $inv->id, 'email' => $user->email]) }}" class="bp-btn bp-btn-sm bp-btn-soft">PDF</a>
+                        @endif
+                    </td>
+                </tr>
+            @empty
+                <tr><td colspan="5" style="text-align:center;padding:24px;color:var(--bp-text-muted);">No orders placed yet. <a href="{{ route('user.shop') }}">Browse Catalog →</a></td></tr>
+            @endforelse
+            </tbody>
+        </table>
     </div>
 </div>
 
