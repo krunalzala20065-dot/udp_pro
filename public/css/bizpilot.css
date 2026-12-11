@@ -782,6 +782,129 @@ a:hover { color: var(--bp-primary-dark); text-decoration: underline; }
 .bp-track-label { font-size: 12.5px; font-weight: 700; color: var(--bp-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bp-track-time { font-size: 11px; color: var(--bp-text-muted); }
 
+/* ================= EXECUTIVE CARBON & BURNISHED GOLD ADMIN THEME (ZERO BLUE) ================= */
+body.bp-admin-body {
+    --bp-bg: #F8F8FA;
+    --bp-surface: #FFFFFF;
+    --bp-surface-alt: #F4F4F5;
+    --bp-surface-muted: #E4E4E7;
+    --bp-sidebar: #141417;
+    --bp-sidebar-hover: #232329;
+    --bp-border: #E4E4E7;
+    --bp-border-strong: #D4D4D8;
+    --bp-text: #18181B;
+    --bp-text-muted: #71717A;
+    --bp-primary: #B45309;
+    --bp-primary-dark: #92400E;
+    --bp-primary-soft: #FEF3C7;
+    --bp-teal: #B45309;
+    --bp-teal-soft: #FEF3C7;
+    --bp-sky: #78716C;
+    --bp-sky-soft: #F5F5F4;
+}
+body.bp-admin-body::before {
+    background: linear-gradient(90deg, #18181B, #B45309, #F59E0B);
+}
+body.bp-admin-body .bp-sidebar {
+    border-right-color: #27272A;
+}
+body.bp-admin-body .bp-brand-logo {
+    background: linear-gradient(135deg, #27272A 0%, #B45309 100%);
+    box-shadow: 0 2px 10px rgba(180, 83, 9, 0.28);
+}
+body.bp-admin-body .bp-sidebar-footer {
+    background: #0D0D10;
+}
+body.bp-admin-body .bp-nav-link.active {
+    background: #B45309;
+    color: #fff;
+    box-shadow: 0 2px 10px rgba(180, 83, 9, 0.34);
+}
+body.bp-admin-body .bp-btn-primary {
+    background: #18181B;
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(24, 24, 27, 0.22);
+}
+body.bp-admin-body .bp-btn-primary:hover {
+    background: #27272A;
+    color: #fff;
+}
+body.bp-admin-body .bp-btn-emerald {
+    background: linear-gradient(135deg, #92400E, #B45309);
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(180, 83, 9, 0.24);
+}
+body.bp-admin-body .bp-btn-soft {
+    background: #FEF3C7;
+    color: #92400E;
+}
+body.bp-admin-body .bp-btn-soft:hover {
+    background: #FDE68A;
+    color: #78350F;
+}
+body.bp-admin-body .bp-input:focus,
+body.bp-admin-body .bp-select:focus,
+body.bp-admin-body .bp-textarea:focus,
+body.bp-admin-body .bp-search-input:focus {
+    border-color: #B45309;
+    box-shadow: 0 0 0 3px rgba(180, 83, 9, 0.14);
+}
+body.bp-admin-body .bp-badge-indigo {
+    background: #FEF3C7;
+    color: #92400E;
+}
+body.bp-admin-body .bp-badge-sky {
+    background: #F4F4F5;
+    color: #3F3F46;
+}
+[data-theme="dark"] body.bp-admin-body {
+    --bp-bg: #09090B;
+    --bp-surface: #121215;
+    --bp-surface-alt: #1C1C21;
+    --bp-surface-muted: #27272A;
+    --bp-sidebar: #070709;
+    --bp-sidebar-hover: #1C1C21;
+    --bp-border: #27272A;
+    --bp-border-strong: #3F3F46;
+    --bp-text: #FAFAFA;
+    --bp-text-muted: #A1A1AA;
+    --bp-primary: #D97706;
+    --bp-primary-dark: #B45309;
+    --bp-primary-soft: rgba(217, 119, 6, 0.16);
+    --bp-teal: #D97706;
+    --bp-teal-soft: rgba(217, 119, 6, 0.16);
+    --bp-sky: #A8A29E;
+    --bp-sky-soft: rgba(168, 162, 158, 0.14);
+}
+[data-theme="dark"] body.bp-admin-body .bp-topbar,
+[data-theme="dark"] body.bp-admin-body .bp-mobile-bottom-nav {
+    background: rgba(18, 18, 21, 0.94);
+    border-color: var(--bp-border);
+}
+[data-theme="dark"] body.bp-admin-body .bp-btn-primary {
+    background: #D97706;
+    color: #fff;
+}
+[data-theme="dark"] body.bp-admin-body .bp-btn-primary:hover {
+    background: #B45309;
+}
+[data-theme="dark"] body.bp-admin-body .bp-btn-soft {
+    background: rgba(217, 119, 6, 0.18);
+    color: #FCD34D;
+}
+[data-theme="dark"] body.bp-admin-body .bp-btn-soft:hover {
+    background: rgba(217, 119, 6, 0.28);
+    color: #FDE68A;
+}
+[data-theme="dark"] body.bp-admin-body .bp-badge-indigo {
+    background: rgba(217, 119, 6, 0.18);
+    color: #FCD34D;
+}
+[data-theme="dark"] body.bp-admin-body .bp-badge-sky {
+    background: #27272A;
+    color: #E4E4E7;
+}
+
 @media (max-width: 900px) {
     .bp-pipeline-strip, .bp-track-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

@@ -245,10 +245,10 @@ document.addEventListener('DOMContentLoaded', () => {
         @json($monthlyLabels),
         @json($monthlyRevenue),
         @json($monthlyExpense),
-        { nameA: 'Revenue', nameB: 'Expenses', prefix: sym }
+        { nameA: 'Revenue', nameB: 'Expenses', colorA: '#B45309', colorB: '#71717A', prefix: sym }
     );
 
-    const palette = ['#4f46e5', '#059669', '#d97706', '#0284c7', '#dc2626', '#7c3aed', '#64748b'];
+    const palette = ['#B45309', '#059669', '#D97706', '#52525B', '#DC2626', '#9A3412', '#71717A'];
     const expItems = @json($expenseByCategory->values()).map((row, idx) => ({
         label: row.category.charAt(0).toUpperCase() + row.category.slice(1),
         value: Number(row.total),

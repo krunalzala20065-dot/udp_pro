@@ -12,7 +12,7 @@
     <script>try{if(localStorage.getItem('bp_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
     @stack('styles')
 </head>
-<body>
+<body class="bp-admin-body">
 @php
     $user = auth()->user();
     $sym = $businessProfile->currency_symbol ?? '₹';

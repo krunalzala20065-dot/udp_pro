@@ -230,9 +230,9 @@
 
     <div style="display:flex;flex-direction:column;gap:18px;">
         <!-- Quick AI Command Card -->
-        <div class="bp-card" style="background:linear-gradient(135deg, #0f172a, #1e1b4b);color:#fff;border-color:#4f46e5;">
+        <div class="bp-card" style="background:linear-gradient(135deg, #141417, #27272A);color:#fff;border-color:#B45309;">
             <div class="bp-card-body">
-                <div style="font-size:12px;text-transform:uppercase;letter-spacing:0.08em;color:#c7d2fe;font-weight:700;">BizPilot AI Copilot</div>
+                <div style="font-size:12px;text-transform:uppercase;letter-spacing:0.08em;color:#FCD34D;font-weight:700;">BizPilot AI Copilot</div>
                 <div style="font-size:15px;font-weight:600;margin:6px 0 12px;">Execute instant operations with natural language</div>
                 <form method="POST" action="{{ route('ai.send') }}" style="display:flex;gap:8px;">
                     @csrf
@@ -251,7 +251,7 @@
             </div>
             <div class="bp-card-body" style="padding:12px 18px;">
                 @forelse($lowStockProducts as $prod)
-                    <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f1f5f9;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--bp-border);">
                         <div>
                             <div style="font-weight:600;font-size:13px;">{{ $prod->name }}</div>
                             <div style="font-size:11.5px;color:var(--bp-text-muted);">{{ $prod->sku }} · Min {{ $prod->low_stock_threshold }}</div>
@@ -276,14 +276,14 @@ document.addEventListener('DOMContentLoaded', () => {
         @json($months),
         @json($revenueSeries),
         @json($expenseSeries),
-        { nameA: 'Sales Revenue', nameB: 'Expenses', prefix: sym }
+        { nameA: 'Sales Revenue', nameB: 'Expenses', colorA: '#B45309', colorB: '#71717A', prefix: sym }
     );
 
     BizPilotCharts.renderDonut('bpInvoiceDonutChart', [
         { label: 'Paid', value: {{ (int)($invoiceStatusCounts['paid'] ?? 0) }}, color: '#059669' },
-        { label: 'Partial', value: {{ (int)($invoiceStatusCounts['partial'] ?? 0) }}, color: '#0284c7' },
-        { label: 'Unpaid', value: {{ (int)($invoiceStatusCounts['unpaid'] ?? 0) }}, color: '#f59e0b' },
-        { label: 'Overdue', value: {{ (int)($invoiceStatusCounts['overdue'] ?? 0) }}, color: '#dc2626' }
+        { label: 'Partial', value: {{ (int)($invoiceStatusCounts['partial'] ?? 0) }}, color: '#B45309' },
+        { label: 'Unpaid', value: {{ (int)($invoiceStatusCounts['unpaid'] ?? 0) }}, color: '#D97706' },
+        { label: 'Overdue', value: {{ (int)($invoiceStatusCounts['overdue'] ?? 0) }}, color: '#DC2626' }
     ]);
 });
 </script>

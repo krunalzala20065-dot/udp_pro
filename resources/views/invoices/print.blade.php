@@ -16,7 +16,7 @@
 <body>
 @php $sym = $profile->currency_symbol ?? '₹'; @endphp
 <div class="no-print" style="margin-bottom:18px;">
-    <button onclick="window.print()" style="padding:8px 16px;background:#4f46e5;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:600;">Print / Save as PDF</button>
+    <button onclick="window.print()" style="padding:8px 16px;background:#18181B;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:600;">Print / Save as PDF</button>
 </div>
 <div class="head">
     <div>
@@ -26,7 +26,7 @@
         @if($profile->tax_id)<div style="font-size:12px;font-weight:700;color:#0f172a;">GSTIN: {{ $profile->tax_id }}</div>@endif
     </div>
     <div class="right">
-        <h1 style="margin:0;color:#4f46e5;">{{ ($profile->tax_id || $invoice->gst_type) ? 'TAX INVOICE' : 'INVOICE' }}</h1>
+        <h1 style="margin:0;color:#B45309;">{{ ($profile->tax_id || $invoice->gst_type) ? 'TAX INVOICE' : 'INVOICE' }}</h1>
         <div><strong>#{{ $invoice->invoice_number }}</strong></div>
         <div style="font-size:13px;">Issued: {{ $invoice->issue_date?->format('M d, Y') }} | Due: {{ $invoice->due_date?->format('M d, Y') }}</div>
     </div>
@@ -64,7 +64,7 @@
                 <div style="font-size:12px;">
                     <div style="font-weight:700;color:#0f172a;">Scan &amp; Pay via UPI</div>
                     @if($profile->upi_id)<div style="color:#475569;margin-top:2px;">{{ $profile->upi_id }}</div>@endif
-                    <div style="font-weight:700;color:#4f46e5;margin-top:4px;">{{ $sym }}{{ number_format($invoice->balanceDue(), 2) }}</div>
+                    <div style="font-weight:700;color:#B45309;margin-top:4px;">{{ $sym }}{{ number_format($invoice->balanceDue(), 2) }}</div>
                 </div>
             </div>
         @endif

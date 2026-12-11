@@ -30,7 +30,7 @@
             <div class="bp-form-grid">
                 <div class="bp-field">
                     <label class="bp-label">Brand Accent Color</label>
-                    <input type="color" name="brand_primary_color" value="{{ old('brand_primary_color', $profile->brand_primary_color ?? '#4F46E5') }}" class="bp-input" style="height:40px;padding:4px;">
+                    <input type="color" name="brand_primary_color" value="{{ old('brand_primary_color', $profile->brand_primary_color ?? '#B45309') }}" class="bp-input" style="height:40px;padding:4px;">
                 </div>
                 <div class="bp-field">
                     <label class="bp-label">Support SLA Target (Hours)</label>
