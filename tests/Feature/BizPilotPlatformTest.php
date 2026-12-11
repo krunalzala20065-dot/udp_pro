@@ -2005,4 +2005,30 @@ class BizPilotPlatformTest extends TestCase
             && $req['phone'] === '919876543211'
             && str_contains($req['message'], 'INV-AGING-001'));
     }
+
+    public function test_electronics_store_catalog_coupons_and_launch_banner(): void
+    {
+        $admin = $this->createUser('admin');
+        $biz = BusinessProfile::firstOrCreate(
+            ['id' => $admin->business_id ?: 1],
+            ['business_name' => 'BizPilot Gadgets', 'currency' => 'INR', 'currency_symbol' => '₹', 'default_tax_rate' => 18]
+        );
+        \App\Services\DefaultCatalogService::applyStorefrontCatalogAndOffers($biz->id, $admin->id);
+
+        $this->get('/portal')
+            ->assertOk()
+            ->assertSee('ProSound ANC Wireless Earbuds')
+            ->assertSee('AmoFit Ultra Smartwatch (AMOLED)')
+            ->assertSee('WELCOME10')
+            ->assertSee('FESTIVE200')
+            ->assertSee('Mega Gadget Launch Sale Live!');
+
+        $this->getJson('/portal/check-coupon?code=WELCOME10&subtotal=2000')
+            ->assertOk()
+            ->assertJson(['valid' => true, 'discount' => 200.0]);
+
+        $this->getJson('/portal/check-coupon?code=FESTIVE200&subtotal=2000')
+            ->assertOk()
+            ->assertJson(['valid' => true, 'discount' => 200.0]);
+    }
 }

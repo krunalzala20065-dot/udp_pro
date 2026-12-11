@@ -124,20 +124,11 @@ class DatabaseSeeder extends Seeder
             $customers[] = Customer::create([...$c, 'status' => 'active', 'created_by' => $admin->id]);
         }
 
-        $productsData = [
-            ['sku' => 'BP-1001', 'hsn_sac' => '84705010', 'gst_rate' => 18, 'name' => 'Enterprise POS Terminal Pro', 'category' => 'Hardware', 'unit' => 'pcs', 'cost_price' => 240, 'selling_price' => 450, 'stock_quantity' => 42, 'low_stock_threshold' => 10],
-            ['sku' => 'BP-1002', 'hsn_sac' => '84716090', 'gst_rate' => 18, 'name' => 'Smart Barcode Scanner X2', 'category' => 'Hardware', 'unit' => 'pcs', 'cost_price' => 55, 'selling_price' => 125, 'stock_quantity' => 6, 'low_stock_threshold' => 12],
-            ['sku' => 'BP-1003', 'hsn_sac' => '998314', 'gst_rate' => 18, 'name' => 'Cloud ERP Core License (Annual)', 'category' => 'Software', 'unit' => 'license', 'cost_price' => 120, 'selling_price' => 599, 'stock_quantity' => 140, 'low_stock_threshold' => 20],
-            ['sku' => 'BP-1004', 'hsn_sac' => '998314', 'gst_rate' => 18, 'name' => 'AI Analytics Add-on Suite', 'category' => 'Software', 'unit' => 'license', 'cost_price' => 80, 'selling_price' => 349, 'stock_quantity' => 85, 'low_stock_threshold' => 15],
-            ['sku' => 'BP-1005', 'hsn_sac' => '84433210', 'gst_rate' => 18, 'name' => 'Thermal Receipt Printer T80', 'category' => 'Hardware', 'unit' => 'pcs', 'cost_price' => 95, 'selling_price' => 210, 'stock_quantity' => 4, 'low_stock_threshold' => 10],
-            ['sku' => 'BP-1006', 'hsn_sac' => '85176290', 'gst_rate' => 18, 'name' => 'IoT Warehouse RFID Gateway', 'category' => 'Hardware', 'unit' => 'pcs', 'cost_price' => 310, 'selling_price' => 680, 'stock_quantity' => 19, 'low_stock_threshold' => 8],
-            ['sku' => 'BP-1007', 'hsn_sac' => '48119099', 'gst_rate' => 12, 'name' => 'Thermal Paper Roll Pack (50x)', 'category' => 'Consumables', 'unit' => 'box', 'cost_price' => 18, 'selling_price' => 45, 'stock_quantity' => 8, 'low_stock_threshold' => 15],
-            ['sku' => 'BP-1008', 'hsn_sac' => '998313', 'gst_rate' => 18, 'name' => 'Dedicated Onboarding & Training', 'category' => 'Services', 'unit' => 'hr', 'cost_price' => 40, 'selling_price' => 150, 'stock_quantity' => 200, 'low_stock_threshold' => 25],
-        ];
+        $productsData = \App\Services\DefaultCatalogService::electronicsItems();
 
         $products = [];
         foreach ($productsData as $p) {
-            $prod = Product::create([...$p, 'status' => 'active', 'description' => $p['name'].' — commercial grade solution.']);
+            $prod = Product::create([...$p, 'status' => 'active']);
             $products[] = $prod;
             StockMovement::create([
                 'product_id' => $prod->id,
@@ -395,6 +386,8 @@ class DatabaseSeeder extends Seeder
             'action' => 'seeded',
             'description' => 'BizPilot demo workspace initialized with sample operations data.',
         ]);
+
+        \App\Services\DefaultCatalogService::applyStorefrontCatalogAndOffers($biz->id, $admin->id);
 
         if (\App\Models\HelpContent::count() === 0) {
             \App\Models\HelpContent::create([
