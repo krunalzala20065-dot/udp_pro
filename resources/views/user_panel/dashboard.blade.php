@@ -18,7 +18,7 @@
         </div>
     </div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;">
-        <a href="{{ route('user.shop') }}" class="bp-btn bp-btn-outline" style="background:#ffffff;color:#065f46;border-color:#ffffff;">{{ __('+ Place New Order') }}</a>
+        <a href="{{ route('user.shop') }}" class="bp-btn bp-btn-outline" style="background:#ffffff;color:#312E81;border-color:#ffffff;">{{ __('+ Place New Order') }}</a>
         <a href="{{ route('user.inquiries') }}" class="bp-btn bp-btn-outline" style="background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.28);color:#fff;">{{ __('Submit Inquiry') }}</a>
         <a href="{{ route('user.profile') }}" class="bp-btn bp-btn-outline" style="background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.28);color:#fff;">{{ __('Account & Security') }}</a>
     </div>

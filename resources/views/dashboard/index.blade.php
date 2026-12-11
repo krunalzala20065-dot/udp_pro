@@ -198,9 +198,9 @@
 
     <div style="display:flex;flex-direction:column;gap:18px;">
         <!-- Quick AI Command Card -->
-        <div class="bp-card" style="background:linear-gradient(135deg, #061c15, #064e3b);color:#fff;border-color:#059669;">
+        <div class="bp-card" style="background:linear-gradient(135deg, #0f172a, #1e1b4b);color:#fff;border-color:#4f46e5;">
             <div class="bp-card-body">
-                <div style="font-size:12px;text-transform:uppercase;letter-spacing:0.08em;color:#a7f3d0;font-weight:700;">BizPilot AI Copilot</div>
+                <div style="font-size:12px;text-transform:uppercase;letter-spacing:0.08em;color:#c7d2fe;font-weight:700;">BizPilot AI Copilot</div>
                 <div style="font-size:15px;font-weight:600;margin:6px 0 12px;">Execute instant operations with natural language</div>
                 <form method="POST" action="{{ route('ai.send') }}" style="display:flex;gap:8px;">
                     @csrf

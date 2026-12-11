@@ -1,19 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 280" width="400" height="280">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#061C15"/>
-      <stop offset="100%" stop-color="#132E24"/>
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#1E1B4B"/>
     </linearGradient>
     <radialGradient id="glow" cx="50%" cy="45%" r="50%">
-      <stop offset="0%" stop-color="#10B981" stop-opacity="0.28"/>
-      <stop offset="100%" stop-color="#10B981" stop-opacity="0"/>
+      <stop offset="0%" stop-color="#6366F1" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#6366F1" stop-opacity="0"/>
     </radialGradient>
   </defs>
   <rect width="400" height="280" rx="18" fill="url(#bg)"/>
   <circle cx="200" cy="132" r="110" fill="url(#glow)"/>
   
-        <path d="M200 50 L256 72 V126 C256 164 232 192 200 208 C168 192 144 164 144 126 V72 Z" fill="#0F172A" stroke="#34D399" stroke-width="3.5"/>
-        <path d="M178 128 L194 144 L226 108" fill="none" stroke="#34D399" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M200 50 L256 72 V126 C256 164 232 192 200 208 C168 192 144 164 144 126 V72 Z" fill="#111827" stroke="#818CF8" stroke-width="3.5"/>
+        <path d="M178 128 L194 144 L226 108" fill="none" stroke="#38BDF8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
     
   <text x="200" y="252" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="13" font-weight="700" fill="#E2E8F0" opacity="0.88">1-YEAR CARE PLAN</text>
 </svg>

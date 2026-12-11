@@ -18,7 +18,7 @@
     </div>
 
     <div style="margin-bottom:20px;">
-        <h1 style="margin:0;font-size:21px;font-weight:800;letter-spacing:-0.02em;color:#0f766e;">User Portal Sign In</h1>
+        <h1 style="margin:0;font-size:21px;font-weight:800;letter-spacing:-0.02em;color:var(--bp-text);">User Portal Sign In</h1>
         <p style="margin:3px 0 0;font-size:13px;color:var(--bp-text-muted);">Sign in to your personal User Panel (separate from Admin Console)</p>
     </div>
 

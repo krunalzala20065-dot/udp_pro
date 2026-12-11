@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>My Orders & Support History · {{ $profile->business_name }}</title>
-    <link rel="stylesheet" href="{{ asset('css/bizpilot.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/bizpilot.css') }}?v={{ @filemtime(public_path('css/bizpilot.css')) }}">
 </head>
 <body>
 @php $sym = $profile->currency_symbol ?? '₹'; @endphp
@@ -113,7 +113,7 @@
                             <td><span class="bp-badge {{ $t->status === 'resolved' || $t->status === 'closed' ? 'bp-badge-emerald' : 'bp-badge-indigo' }}">{{ strtoupper($t->status) }}</span></td>
                             <td style="font-size:13px;">
                                 @if($t->admin_reply)
-                                    <div style="padding:8px 10px;background:var(--bp-emerald-soft);border-radius:8px;color:#065f46;">
+                                    <div style="padding:8px 10px;background:var(--bp-emerald-soft);border-radius:8px;color:var(--bp-text);">
                                         {{ $t->admin_reply }}
                                         <div style="font-size:11px;margin-top:4px;opacity:0.8;">{{ $t->replied_at?->diffForHumans() }}</div>
                                     </div>

@@ -177,7 +177,7 @@
         <div id="bpFloatingCartCount" style="font-size:11.5px;opacity:0.9;font-weight:700;">0 items selected</div>
         <div id="bpFloatingCartTotal" style="font-size:18px;font-weight:800;line-height:1.15;">{{ $sym }}0.00</div>
     </div>
-    <button type="button" data-cart-open class="bp-btn bp-btn-sm" style="background:#ffffff;color:#065f46;font-weight:800;border-radius:10px;padding:9px 16px;">
+    <button type="button" data-cart-open class="bp-btn bp-btn-sm" style="background:#ffffff;color:#312E81;font-weight:800;border-radius:10px;padding:9px 16px;">
         Checkout →
     </button>
 </div>

@@ -118,7 +118,7 @@
             <p style="margin:0;font-size:13.5px;opacity:0.9;">Tap <strong>+ Add</strong> on any product, apply promo codes, pay via UPI QR, or track an existing invoice in seconds.</p>
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;">
-            <button type="button" data-tab-link="catalog" class="bp-btn bp-btn-outline" style="background:#ffffff;color:#065f46;border-color:#ffffff;">Browse Catalog ({{ $products->count() }})</button>
+            <button type="button" data-tab-link="catalog" class="bp-btn bp-btn-outline" style="background:#ffffff;color:#312E81;border-color:#ffffff;">Browse Catalog ({{ $products->count() }})</button>
             <button type="button" data-tab-link="track" class="bp-btn bp-btn-outline" style="background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.28);color:#fff;">Track Invoice</button>
             <button type="button" data-tab-link="support" class="bp-btn bp-btn-outline" style="background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.28);color:#fff;">Support Desk</button>
         </div>
@@ -418,7 +418,7 @@
         <div id="bpFloatingCartCount" style="font-size:11.5px;opacity:0.9;font-weight:700;">0 items selected</div>
         <div id="bpFloatingCartTotal" style="font-size:18px;font-weight:800;line-height:1.15;">{{ $sym }}0.00</div>
     </div>
-    <button type="button" data-cart-open class="bp-btn bp-btn-sm" style="background:#ffffff;color:#065f46;font-weight:800;border-radius:10px;padding:9px 16px;">
+    <button type="button" data-cart-open class="bp-btn bp-btn-sm" style="background:#ffffff;color:#312E81;font-weight:800;border-radius:10px;padding:9px 16px;">
         Checkout →
     </button>
 </div>

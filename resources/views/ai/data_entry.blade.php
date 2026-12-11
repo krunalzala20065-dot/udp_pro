@@ -45,7 +45,7 @@
                         <img src="{{ $receiptPreviewUrl }}" alt="Scanned Receipt" style="max-height:140px;border-radius:8px;border:1px solid var(--bp-border);margin-bottom:10px;display:block;">
                     @endif
                     @if(!empty($parsed['ocr_text']))
-                        <div style="font-size:11.5px;color:var(--bp-text-muted);background:#fff;padding:8px 10px;border-radius:8px;margin-bottom:10px;max-height:80px;overflow:auto;">
+                        <div style="font-size:11.5px;color:var(--bp-text-muted);background:var(--bp-surface-alt);padding:8px 10px;border-radius:8px;margin-bottom:10px;max-height:80px;overflow:auto;">
                             <strong>Extracted OCR Text:</strong> {{ $parsed['ocr_text'] }}
                         </div>
                     @endif

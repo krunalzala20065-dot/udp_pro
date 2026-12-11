@@ -2,21 +2,21 @@
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#0F172A"/>
-      <stop offset="100%" stop-color="#063326"/>
+      <stop offset="100%" stop-color="#172554"/>
     </linearGradient>
     <radialGradient id="glow" cx="50%" cy="45%" r="50%">
-      <stop offset="0%" stop-color="#34D399" stop-opacity="0.28"/>
-      <stop offset="100%" stop-color="#34D399" stop-opacity="0"/>
+      <stop offset="0%" stop-color="#6366F1" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#6366F1" stop-opacity="0"/>
     </radialGradient>
   </defs>
   <rect width="400" height="280" rx="18" fill="url(#bg)"/>
   <circle cx="200" cy="132" r="110" fill="url(#glow)"/>
   
-        <rect x="172" y="42" width="56" height="176" rx="14" fill="#0D9488"/>
-        <rect x="148" y="74" width="104" height="112" rx="26" fill="#0F172A" stroke="#34D399" stroke-width="3.5"/>
-        <rect x="158" y="84" width="84" height="92" rx="18" fill="#062219"/>
-        <text x="200" y="132" text-anchor="middle" font-family="monospace" font-size="22" font-weight="700" fill="#34D399">10:08</text>
-        <text x="200" y="156" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#A7F3D0">8,420 STEPS</text>
+        <rect x="172" y="42" width="56" height="176" rx="14" fill="#312E81"/>
+        <rect x="148" y="74" width="104" height="112" rx="26" fill="#0F172A" stroke="#818CF8" stroke-width="3.5"/>
+        <rect x="158" y="84" width="84" height="92" rx="18" fill="#111827"/>
+        <text x="200" y="132" text-anchor="middle" font-family="monospace" font-size="22" font-weight="700" fill="#A5B4FC">10:08</text>
+        <text x="200" y="156" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#38BDF8">8,420 STEPS</text>
     
   <text x="200" y="252" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="13" font-weight="700" fill="#E2E8F0" opacity="0.88">AMOFIT ULTRA AMOLED</text>
 </svg>

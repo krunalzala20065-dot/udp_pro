@@ -17,7 +17,7 @@
     </div>
 
     <div style="margin-bottom:16px;">
-        <h1 style="margin:0;font-size:20px;font-weight:800;letter-spacing:-0.02em;color:#0f766e;">Create User Account</h1>
+        <h1 style="margin:0;font-size:20px;font-weight:800;letter-spacing:-0.02em;color:var(--bp-text);">Create User Account</h1>
         <p style="margin:2px 0 0;font-size:13px;color:var(--bp-text-muted);">Choose an avatar and set up your personal portal access</p>
     </div>
 

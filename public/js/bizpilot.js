@@ -471,33 +471,22 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         const draw = () => {
-            t += 0.016;
+            t += 0.012;
             ctx.clearRect(0, 0, w, h);
             const dark = document.documentElement.getAttribute('data-theme') === 'dark';
 
-            // Flowing Silk Aurora Waves (bold and unmistakable in both Light and Dark mode)
-            if (dark) {
-                drawWave(42, 0.0028, 1.0, 0.62, 'rgba(16, 185, 129, 0.26)', 'rgba(6, 78, 59, 0.03)');
-                drawWave(50, 0.0022, -0.8, 0.72, 'rgba(14, 165, 233, 0.22)', 'rgba(6, 28, 21, 0.03)');
-                drawWave(34, 0.0032, 0.7, 0.82, 'rgba(20, 184, 166, 0.18)', 'rgba(6, 28, 21, 0.02)');
-            } else {
-                drawWave(46, 0.0028, 1.0, 0.58, 'rgba(16, 185, 129, 0.36)', 'rgba(167, 243, 208, 0.05)');
-                drawWave(52, 0.0022, -0.8, 0.69, 'rgba(14, 165, 233, 0.30)', 'rgba(186, 230, 253, 0.05)');
-                drawWave(36, 0.0034, 0.65, 0.80, 'rgba(20, 184, 166, 0.26)', 'rgba(204, 251, 241, 0.04)');
-            }
-
-            // Subtle Compact Cursor Halo
+            // Subtle Architectural Indigo/Slate Micro-Constellation
             if (mx > 0 && my > 0) {
-                const rg = ctx.createRadialGradient(mx, my, 4, mx, my, 75);
-                rg.addColorStop(0, dark ? 'rgba(52, 211, 153, 0.16)' : 'rgba(16, 185, 129, 0.15)');
+                const rg = ctx.createRadialGradient(mx, my, 2, mx, my, 60);
+                rg.addColorStop(0, dark ? 'rgba(99, 102, 241, 0.12)' : 'rgba(79, 70, 229, 0.08)');
                 rg.addColorStop(1, 'transparent');
                 ctx.fillStyle = rg;
-                ctx.fillRect(mx - 75, my - 75, 150, 150);
+                ctx.fillRect(mx - 60, my - 60, 120, 120);
             }
 
-            const dotColor = dark ? 'rgba(52, 211, 153, 0.72)' : 'rgba(4, 120, 87, 0.56)';
-            const lineBase = dark ? '110, 231, 183' : '4, 120, 87';
-            const alphaScale = dark ? 0.30 : 0.32;
+            const dotColor = dark ? 'rgba(148, 163, 184, 0.32)' : 'rgba(79, 70, 229, 0.22)';
+            const lineBase = dark ? '148, 163, 184' : '79, 70, 229';
+            const alphaScale = dark ? 0.14 : 0.10;
 
             for (let i = 0; i < pts.length; i++) {
                 const p = pts[i];
