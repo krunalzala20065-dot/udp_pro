@@ -12,6 +12,8 @@
     @endif
 </div>
 
+@include('partials.admin-subnav')
+
 <div class="bp-grid bp-grid-sidebar">
     <div class="bp-card">
         <div class="bp-card-head"><h2 class="bp-card-title">Published Broadcasts ({{ $announcements->count() }})</h2></div>

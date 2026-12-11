@@ -39,6 +39,18 @@
         </div>
     </div>
 
+    @if($invoice->sale)
+        <div class="bp-card" style="margin-bottom:18px;">
+            <div class="bp-card-head">
+                <h2 class="bp-card-title">Order &amp; Delivery Tracking ({{ $invoice->sale->sale_number }})</h2>
+                <span class="bp-badge bp-badge-indigo">{{ ucfirst($invoice->sale->fulfillment_status ?? 'placed') }}</span>
+            </div>
+            <div class="bp-card-body">
+                @include('partials.order-tracking-timeline', ['sale' => $invoice->sale])
+            </div>
+        </div>
+    @endif
+
     <div class="bp-card">
         <div class="bp-card-body">
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px;">

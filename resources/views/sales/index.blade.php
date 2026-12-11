@@ -47,6 +47,7 @@
                 <th>Customer</th>
                 <th><x-sort-link column="sale_date" label="Date" /></th>
                 <th><x-sort-link column="status" label="Status" /></th>
+                <th>Delivery</th>
                 <th>Invoice</th>
                 <th style="text-align:right;"><x-sort-link column="total_amount" label="Total" /></th>
                 <th style="text-align:right;">Actions</th>
@@ -71,6 +72,22 @@
                             };
                         @endphp
                         <span class="bp-badge {{ $b }}">{{ $sale->status }}</span>
+                    </td>
+                    <td>
+                        @php
+                            $fs = $sale->fulfillment_status ?? 'placed';
+                            $fb = match($fs) {
+                                'delivered' => 'bp-badge-emerald',
+                                'shipped' => 'bp-badge-sky',
+                                'packed' => 'bp-badge-indigo',
+                                'cancelled' => 'bp-badge-rose',
+                                default => 'bp-badge-slate',
+                            };
+                        @endphp
+                        <span class="bp-badge {{ $fb }}">{{ ucfirst($fs) }}</span>
+                        @if($sale->tracking_number)
+                            <div style="font-size:11px;color:var(--bp-text-muted);margin-top:2px;">{{ $sale->courier_name ?: 'AWB' }}: {{ $sale->tracking_number }}</div>
+                        @endif
                     </td>
                     <td>
                         @if($sale->invoice)

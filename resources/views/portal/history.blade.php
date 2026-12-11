@@ -58,6 +58,7 @@
                         <th>Invoice #</th>
                         <th>Order #</th>
                         <th>Date</th>
+                        <th>Delivery</th>
                         <th>Status</th>
                         <th>Total</th>
                         <th>Balance Due</th>
@@ -70,6 +71,13 @@
                             <td style="font-weight:700;">{{ $inv->invoice_number }}</td>
                             <td>{{ $inv->sale?->sale_number ?? '-' }}</td>
                             <td>{{ $inv->issue_date?->format('M d, Y') }}</td>
+                            <td>
+                                @php $fs = $inv->sale?->fulfillment_status ?? 'placed'; @endphp
+                                <span class="bp-badge {{ $fs === 'delivered' ? 'bp-badge-emerald' : ($fs === 'shipped' ? 'bp-badge-sky' : 'bp-badge-indigo') }}">{{ ucfirst($fs) }}</span>
+                                @if($inv->sale?->tracking_number)
+                                    <div style="font-size:11px;color:var(--bp-text-muted);margin-top:2px;">{{ $inv->sale->tracking_number }}</div>
+                                @endif
+                            </td>
                             <td><span class="bp-badge {{ $inv->status === 'paid' ? 'bp-badge-emerald' : ($inv->status === 'overdue' ? 'bp-badge-rose' : 'bp-badge-amber') }}">{{ strtoupper($inv->status) }}</span></td>
                             <td style="font-weight:700;">{{ $sym }}{{ number_format((float)$inv->total_amount, 2) }}</td>
                             <td>{{ $sym }}{{ number_format($inv->balanceDue(), 2) }}</td>
@@ -78,8 +86,15 @@
                                 <a href="{{ route('portal.invoice.pdf', ['invoice' => $inv->id, 'email' => $email]) }}" class="bp-btn bp-btn-sm bp-btn-primary">PDF</a>
                             </td>
                         </tr>
+                        @if($inv->sale)
+                            <tr>
+                                <td colspan="8" style="background:var(--bp-surface-alt);padding:12px 16px;">
+                                    @include('partials.order-tracking-timeline', ['sale' => $inv->sale])
+                                </td>
+                            </tr>
+                        @endif
                     @empty
-                        <tr><td colspan="7" style="text-align:center;padding:20px;color:var(--bp-text-muted);">No orders or invoices found for {{ $email }}.</td></tr>
+                        <tr><td colspan="8" style="text-align:center;padding:20px;color:var(--bp-text-muted);">No orders or invoices found for {{ $email }}.</td></tr>
                     @endforelse
                     </tbody>
                 </table>

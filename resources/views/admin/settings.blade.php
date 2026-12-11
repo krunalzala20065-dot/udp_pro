@@ -10,6 +10,8 @@
     <a href="{{ route('business.profile') }}" class="bp-btn bp-btn-outline">GST, UPI &amp; Invoice Settings →</a>
 </div>
 
+@include('partials.admin-subnav')
+
 <div class="bp-grid bp-grid-2">
     <div class="bp-card">
         <div class="bp-card-head"><h2 class="bp-card-title">Website Branding, Version &amp; Security Controls</h2></div>
@@ -28,7 +30,7 @@
             <div class="bp-form-grid">
                 <div class="bp-field">
                     <label class="bp-label">Brand Accent Color</label>
-                    <input type="color" name="brand_primary_color" value="{{ old('brand_primary_color', $profile->brand_primary_color ?? '#059669') }}" class="bp-input" style="height:40px;padding:4px;">
+                    <input type="color" name="brand_primary_color" value="{{ old('brand_primary_color', $profile->brand_primary_color ?? '#4F46E5') }}" class="bp-input" style="height:40px;padding:4px;">
                 </div>
                 <div class="bp-field">
                     <label class="bp-label">Support SLA Target (Hours)</label>

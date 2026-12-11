@@ -16,13 +16,16 @@ class Product extends Model
         'type',
         'name',
         'category',
+        'brand',
         'hsn_sac',
         'description',
+        'highlights',
         'image_path',
         'unit',
         'cost_price',
         'selling_price',
         'gst_rate',
+        'warranty_months',
         'stock_quantity',
         'low_stock_threshold',
         'status',
@@ -34,9 +37,26 @@ class Product extends Model
             'cost_price' => 'decimal:2',
             'selling_price' => 'decimal:2',
             'gst_rate' => 'decimal:2',
+            'warranty_months' => 'integer',
             'stock_quantity' => 'integer',
             'low_stock_threshold' => 'integer',
         ];
+    }
+
+    /**
+     * Parse structured product highlight bullets for modal & spec display.
+     *
+     * @return array<int, string>
+     */
+    public function highlightList(): array
+    {
+        if (! $this->highlights) {
+            return [];
+        }
+
+        $items = preg_split('/[\r\n|]+/', (string) $this->highlights) ?: [];
+
+        return array_values(array_filter(array_map('trim', $items)));
     }
 
     public function imageUrl(): ?string
@@ -66,5 +86,15 @@ class Product extends Model
     public function saleItems(): HasMany
     {
         return $this->hasMany(SaleItem::class);
+    }
+
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(ProductReview::class);
+    }
+
+    public function approvedReviews(): HasMany
+    {
+        return $this->hasMany(ProductReview::class)->where('is_approved', true)->latest();
     }
 }

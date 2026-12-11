@@ -55,22 +55,61 @@
         </div>
     </div>
 
-    <div class="bp-card">
-        <div class="bp-card-head"><h2 class="bp-card-title">Order Lifecycle</h2></div>
-        <div class="bp-card-body">
-            <p style="font-size:13px;color:var(--bp-text-muted);margin-top:0;">
-                Updating status to <strong>Cancelled</strong> automatically restores product stock back into inventory.
-            </p>
-            <form method="POST" action="{{ route('sales.update-status', $sale) }}" style="display:flex;flex-direction:column;gap:10px;">
-                @csrf @method('PATCH')
-                <select name="status" class="bp-select">
-                    @foreach(['pending', 'confirmed', 'completed', 'cancelled'] as $st)
-                        <option value="{{ $st }}" @selected($sale->status === $st)>{{ ucfirst($st) }}</option>
-                    @endforeach
-                </select>
-                <button type="submit" class="bp-btn bp-btn-primary">Update Status</button>
-            </form>
+    <div style="display:flex;flex-direction:column;gap:18px;">
+        <div class="bp-card">
+            <div class="bp-card-head"><h2 class="bp-card-title">Order Lifecycle</h2></div>
+            <div class="bp-card-body">
+                <p style="font-size:13px;color:var(--bp-text-muted);margin-top:0;">
+                    Updating status to <strong>Cancelled</strong> automatically restores product stock back into inventory.
+                </p>
+                <form method="POST" action="{{ route('sales.update-status', $sale) }}" style="display:flex;flex-direction:column;gap:10px;">
+                    @csrf @method('PATCH')
+                    <select name="status" class="bp-select">
+                        @foreach(['pending', 'confirmed', 'completed', 'cancelled'] as $st)
+                            <option value="{{ $st }}" @selected($sale->status === $st)>{{ ucfirst($st) }}</option>
+                        @endforeach
+                    </select>
+                    <button type="submit" class="bp-btn bp-btn-primary">Update Status</button>
+                </form>
+            </div>
         </div>
+
+        <div class="bp-card">
+            <div class="bp-card-head"><h2 class="bp-card-title">Dispatch &amp; Courier Tracking</h2></div>
+            <div class="bp-card-body">
+                <form method="POST" action="{{ route('sales.update-tracking', $sale) }}" style="display:flex;flex-direction:column;gap:10px;">
+                    @csrf @method('PATCH')
+                    <div class="bp-field">
+                        <label class="bp-label">Fulfillment Stage</label>
+                        <select name="fulfillment_status" class="bp-select">
+                            @foreach(['placed' => '1. Order Placed', 'packed' => '2. Packed & QC', 'shipped' => '3. Shipped / In Transit', 'delivered' => '4. Delivered'] as $fk => $fl)
+                                <option value="{{ $fk }}" @selected(($sale->fulfillment_status ?? 'placed') === $fk)>{{ $fl }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="bp-field">
+                        <label class="bp-label">Courier Partner</label>
+                        <input type="text" name="courier_name" value="{{ old('courier_name', $sale->courier_name) }}" placeholder="e.g. Delhivery / BlueDart" class="bp-input">
+                    </div>
+                    <div class="bp-field">
+                        <label class="bp-label">Tracking ID / AWB</label>
+                        <input type="text" name="tracking_number" value="{{ old('tracking_number', $sale->tracking_number) }}" placeholder="e.g. DLVR9842102" class="bp-input">
+                    </div>
+                    <div class="bp-field">
+                        <label class="bp-label">Estimated Delivery</label>
+                        <input type="date" name="estimated_delivery_date" value="{{ old('estimated_delivery_date', $sale->estimated_delivery_date?->format('Y-m-d')) }}" class="bp-input">
+                    </div>
+                    <button type="submit" class="bp-btn bp-btn-emerald">Save &amp; Notify Customer</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="bp-card" style="margin-top:18px;">
+    <div class="bp-card-head"><h2 class="bp-card-title">Customer Order &amp; Delivery Timeline</h2></div>
+    <div class="bp-card-body">
+        @include('partials.order-tracking-timeline', ['sale' => $sale])
     </div>
 </div>
 @endsection

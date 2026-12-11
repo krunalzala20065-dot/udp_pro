@@ -102,6 +102,19 @@ class DashboardController extends Controller
         $teamPendingInquiriesCount = Schema::hasTable('inquiries') ? Inquiry::whereIn('status', ['new', 'in_review', 'follow_up'])->count() : 0;
         $teamPendingTasksCount = Schema::hasTable('tasks') ? Task::where('status', '!=', 'completed')->count() : 0;
 
+        $fulfillmentCounts = [
+            'placed' => Schema::hasColumn('sales', 'fulfillment_status')
+                ? Sale::where('status', '!=', 'cancelled')->whereIn('fulfillment_status', ['placed', 'packed'])->count()
+                : Sale::whereIn('status', ['pending', 'confirmed'])->count(),
+            'shipped' => Schema::hasColumn('sales', 'fulfillment_status')
+                ? Sale::where('status', '!=', 'cancelled')->where('fulfillment_status', 'shipped')->count()
+                : 0,
+            'delivered' => Schema::hasColumn('sales', 'fulfillment_status')
+                ? Sale::where('status', '!=', 'cancelled')->where('fulfillment_status', 'delivered')->count()
+                : Sale::where('status', 'completed')->count(),
+            'today_orders' => Sale::where('status', '!=', 'cancelled')->whereDate('sale_date', $now->toDateString())->count(),
+        ];
+
         return view('dashboard.index', compact(
             'user',
             'totalRevenue',
@@ -128,7 +141,8 @@ class DashboardController extends Controller
             'assignedInquiries',
             'teamOpenTicketsCount',
             'teamPendingInquiriesCount',
-            'teamPendingTasksCount'
+            'teamPendingTasksCount',
+            'fulfillmentCounts'
         ));
     }
 

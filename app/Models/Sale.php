@@ -19,6 +19,13 @@ class Sale extends Model
         'user_id',
         'sale_date',
         'status',
+        'fulfillment_status',
+        'courier_name',
+        'tracking_number',
+        'estimated_delivery_date',
+        'packed_at',
+        'shipped_at',
+        'delivered_at',
         'subtotal',
         'tax_rate',
         'tax_amount',
@@ -36,6 +43,10 @@ class Sale extends Model
     {
         return [
             'sale_date' => 'date',
+            'estimated_delivery_date' => 'date',
+            'packed_at' => 'datetime',
+            'shipped_at' => 'datetime',
+            'delivered_at' => 'datetime',
             'subtotal' => 'decimal:2',
             'tax_rate' => 'decimal:2',
             'tax_amount' => 'decimal:2',
@@ -45,6 +56,20 @@ class Sale extends Model
             'discount_amount' => 'decimal:2',
             'total_amount' => 'decimal:2',
         ];
+    }
+
+    public function fulfillmentStepIndex(): int
+    {
+        if ($this->status === 'cancelled' || $this->fulfillment_status === 'cancelled') {
+            return 0;
+        }
+
+        return match ($this->fulfillment_status ?? 'placed') {
+            'packed' => 2,
+            'shipped' => 3,
+            'delivered' => 4,
+            default => 1,
+        };
     }
 
     public function customer(): BelongsTo

@@ -127,6 +127,9 @@ class SaleController extends Controller
                 'user_id' => auth()->id(),
                 'sale_date' => $data['sale_date'],
                 'status' => $data['status'],
+                'fulfillment_status' => $data['status'] === 'completed' ? 'delivered' : 'placed',
+                'estimated_delivery_date' => now()->addDays(4)->toDateString(),
+                'delivered_at' => $data['status'] === 'completed' ? now() : null,
                 'subtotal' => $subtotal,
                 'tax_rate' => $taxRate,
                 'tax_amount' => $taxAmount,
@@ -261,11 +264,85 @@ class SaleController extends Controller
                 }
             }
 
-            $sale->update(['status' => $data['status']]);
+            $updates = ['status' => $data['status']];
+            if ($data['status'] === 'cancelled') {
+                $updates['fulfillment_status'] = 'cancelled';
+            }
+            $sale->update($updates);
             ActivityLog::record('sales', 'status_updated', "Sale {$sale->sale_number} marked as {$data['status']}.");
         });
 
         return back()->with('success', 'Order status updated.');
+    }
+
+    public function updateTracking(Request $request, Sale $sale): RedirectResponse
+    {
+        if ($sale->status === 'cancelled') {
+            return back()->with('error', 'Cannot update shipping tracking on a cancelled order.');
+        }
+
+        $data = $request->validate([
+            'fulfillment_status' => ['required', Rule::in(['placed', 'packed', 'shipped', 'delivered'])],
+            'courier_name' => ['nullable', 'string', 'max:100'],
+            'tracking_number' => ['nullable', 'string', 'max:100'],
+            'estimated_delivery_date' => ['nullable', 'date'],
+        ]);
+
+        $now = now();
+        $updates = [
+            'fulfillment_status' => $data['fulfillment_status'],
+            'courier_name' => $data['courier_name'] ?? $sale->courier_name,
+            'tracking_number' => $data['tracking_number'] ?? $sale->tracking_number,
+            'estimated_delivery_date' => $data['estimated_delivery_date'] ?? $sale->estimated_delivery_date,
+        ];
+
+        if (in_array($data['fulfillment_status'], ['packed', 'shipped', 'delivered'], true) && ! $sale->packed_at) {
+            $updates['packed_at'] = $now;
+        }
+        if (in_array($data['fulfillment_status'], ['shipped', 'delivered'], true) && ! $sale->shipped_at) {
+            $updates['shipped_at'] = $now;
+        }
+        if ($data['fulfillment_status'] === 'delivered') {
+            $updates['delivered_at'] = $sale->delivered_at ?: $now;
+            if ($sale->status !== 'completed') {
+                $updates['status'] = 'completed';
+            }
+        } elseif ($data['fulfillment_status'] !== 'placed' && $sale->status === 'pending') {
+            $updates['status'] = 'confirmed';
+        }
+
+        $sale->update($updates);
+        ActivityLog::record('sales', 'tracking_updated', "Order {$sale->sale_number} delivery updated to {$data['fulfillment_status']}.");
+
+        $sale->loadMissing(['customer', 'invoice']);
+        if ($sale->customer?->email && in_array($data['fulfillment_status'], ['packed', 'shipped', 'delivered'], true)) {
+            $profile = BusinessProfile::current();
+            $stepLabel = ucfirst($data['fulfillment_status']);
+            $msg = "Good news! Your order {$sale->sale_number} is now {$stepLabel}.";
+            if ($sale->courier_name || $sale->tracking_number) {
+                $msg .= "\nCourier: ".($sale->courier_name ?: 'Express').' · Tracking #: '.($sale->tracking_number ?: 'Updating soon');
+            }
+            if ($sale->estimated_delivery_date) {
+                $msg .= "\nEstimated Delivery: ".$sale->estimated_delivery_date->format('M d, Y');
+            }
+            MessagingService::dispatchEmailEvent(
+                'orders',
+                $sale->customer->email,
+                new CustomerUpdateMail(
+                    "Order {$stepLabel}: {$sale->sale_number} · {$profile->business_name}",
+                    "Shipping Update · {$sale->sale_number}",
+                    $sale->customer->name ?: 'Customer',
+                    $msg,
+                    'Track Your Order Online',
+                    route('portal.history', ['email' => $sale->customer->email]),
+                    $profile
+                ),
+                "Tracking update email ({$sale->sale_number})",
+                $profile
+            );
+        }
+
+        return back()->with('success', 'Order delivery tracking updated.');
     }
 
     public function generateInvoice(Sale $sale): RedirectResponse

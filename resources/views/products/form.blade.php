@@ -38,6 +38,14 @@
                     <input type="text" name="category" value="{{ old('category', $product->category ?: 'General') }}" class="bp-input" required>
                 </div>
                 <div class="bp-field">
+                    <label class="bp-label">Brand / Manufacturer</label>
+                    <input type="text" name="brand" value="{{ old('brand', $product->brand) }}" placeholder="e.g. ProSound Audio" class="bp-input">
+                </div>
+                <div class="bp-field">
+                    <label class="bp-label">Warranty (Months)</label>
+                    <input type="number" min="0" max="120" name="warranty_months" value="{{ old('warranty_months', $product->warranty_months ?? 12) }}" class="bp-input">
+                </div>
+                <div class="bp-field">
                     <label class="bp-label">HSN / SAC Code</label>
                     <input type="text" name="hsn_sac" maxlength="20" placeholder="e.g. 998314 or 8471" value="{{ old('hsn_sac', $product->hsn_sac) }}" class="bp-input">
                 </div>
@@ -102,7 +110,11 @@
 
                 <div class="bp-field bp-field-full">
                     <label class="bp-label">Description</label>
-                    <textarea name="description" rows="3" class="bp-textarea">{{ old('description', $product->description) }}</textarea>
+                    <textarea name="description" rows="2" class="bp-textarea">{{ old('description', $product->description) }}</textarea>
+                </div>
+                <div class="bp-field bp-field-full">
+                    <label class="bp-label">Key Specifications / Highlights (one per line for storefront Spec Modal)</label>
+                    <textarea name="highlights" rows="3" placeholder="e.g.&#10;42dB Active Noise Cancellation&#10;40h Battery + USB-C Fast Charge" class="bp-textarea">{{ old('highlights', $product->highlights) }}</textarea>
                 </div>
 
                 <div class="bp-field-full" style="display:flex;justify-content:flex-end;gap:10px;">

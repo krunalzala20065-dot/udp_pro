@@ -208,10 +208,14 @@
                     @php
                         $initQty = max(0, (int) old('quantities.'.$p->id, 0));
                         $hasImg = (bool) $p->imageUrl();
+                        $revCount = (int) ($p->approved_reviews_count ?? 0);
+                        $revAvg = $revCount > 0 ? round((float) ($p->approved_rating_avg ?? 0), 1) : 0;
                     @endphp
                     <div class="bp-item-card {{ $initQty > 0 ? 'in-cart' : '' }}"
+                         data-product-open="{{ $p->id }}"
+                         style="cursor:pointer;"
                          data-cat="{{ strtolower($p->category ?? '') }}"
-                         data-search="{{ strtolower($p->name.' '.$p->sku.' '.$p->category.' '.$p->description) }}">
+                         data-search="{{ strtolower($p->name.' '.$p->sku.' '.$p->category.' '.$p->brand.' '.$p->description) }}">
                         <div class="bp-item-media {{ $hasImg ? '' : 'is-placeholder' }}">
                             @if($hasImg)
                                 <img src="{{ $p->imageUrl() }}" alt="{{ $p->name }}">
@@ -224,12 +228,23 @@
                             </div>
                         </div>
 
-                        <div style="flex:1;display:flex;flex-direction:column;gap:3px;">
-                            <div style="font-size:10.5px;font-weight:700;color:var(--bp-text-muted);">{{ $p->sku }}</div>
+                        <div style="flex:1;display:flex;flex-direction:column;gap:4px;">
+                            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+                                <span style="font-size:10.5px;font-weight:700;color:var(--bp-text-muted);">{{ $p->brand ? $p->brand.' · ' : '' }}{{ $p->sku }}</span>
+                                <span style="font-size:11px;font-weight:700;color:var(--bp-amber);">
+                                    {{ $revCount > 0 ? "★ {$revAvg} ({$revCount})" : '★ New' }}
+                                </span>
+                            </div>
                             <h3 style="margin:0;font-size:15.5px;font-weight:700;color:var(--bp-text);line-height:1.3;">{{ $p->name }}</h3>
                             @if($p->description)
                                 <p class="bp-item-desc-mobile-hide" style="margin:2px 0 0;font-size:12px;color:var(--bp-text-muted);line-height:1.4;">{{ \Illuminate\Support\Str::limit($p->description, 75) }}</p>
                             @endif
+                            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;">
+                                @if(($p->warranty_months ?? 0) > 0)
+                                    <span class="bp-badge bp-badge-indigo" style="font-size:10px;padding:2px 7px;">🛡️ {{ $p->warranty_months }}M Warranty</span>
+                                @endif
+                                <button type="button" data-product-btn="{{ $p->id }}" style="background:none;border:none;padding:0;font-size:11px;font-weight:700;color:var(--bp-primary);cursor:pointer;">Specs &amp; Reviews →</button>
+                            </div>
                         </div>
 
                         <div class="bp-item-card-footer" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:8px;border-top:1px solid var(--bp-border);">
@@ -446,6 +461,8 @@
         <span>Account</span>
     </a>
 </nav>
+
+@include('partials.product-detail-modal', ['products' => $products, 'profile' => $profile])
 
 <script src="{{ asset('js/bizpilot.js') }}?v={{ @filemtime(public_path('js/bizpilot.js')) }}"></script>
 <script>

@@ -2031,4 +2031,97 @@ class BizPilotPlatformTest extends TestCase
             ->assertOk()
             ->assertJson(['valid' => true, 'discount' => 200.0]);
     }
+
+    public function test_product_details_star_reviews_delivery_tracking_and_admin_ui(): void
+    {
+        $admin = $this->createUser('admin');
+        $portalUser = $this->createUser('user');
+        $biz = BusinessProfile::firstOrCreate(
+            ['id' => $admin->business_id ?: 1],
+            ['business_name' => 'BizPilot Gadgets', 'currency' => 'INR', 'currency_symbol' => '₹', 'default_tax_rate' => 18]
+        );
+        \App\Services\DefaultCatalogService::applyStorefrontCatalogAndOffers($biz->id, $admin->id);
+        $product = Product::where('sku', 'BP-1001')->firstOrFail();
+
+        // 1. Storefront renders Warranty badges, Brand & Product Spec Modal payload
+        $this->get('/portal')
+            ->assertOk()
+            ->assertSee('12M Warranty')
+            ->assertSee('ProSound Audio')
+            ->assertSee('42dB Active Noise Cancellation')
+            ->assertSee('Customer Ratings');
+
+        // 2. Customer places order via Portal
+        $this->actingAs($portalUser)->post('/portal/order', [
+            'from_user_panel' => 1,
+            'name' => $portalUser->name,
+            'email' => $portalUser->email,
+            'phone' => '9876500011',
+            'quantities' => [$product->id => 1],
+        ])->assertRedirect();
+
+        $sale = \App\Models\Sale::latest('id')->firstOrFail();
+        $invoice = \App\Models\Invoice::where('sale_id', $sale->id)->firstOrFail();
+        $this->assertSame('placed', $sale->fulfillment_status);
+
+        // 3. Verified Buyer posts 5-star review on purchased product
+        $this->actingAs($portalUser)->post("/user/products/{$product->id}/reviews", [
+            'rating' => 5,
+            'title' => 'Crystal Clear ANC!',
+            'comment' => 'Battery lasts easily 40 hours and super fast USB-C charging.',
+        ])->assertRedirect()->assertSessionHas('success');
+
+        $this->assertDatabaseHas('product_reviews', [
+            'product_id' => $product->id,
+            'user_id' => $portalUser->id,
+            'rating' => 5,
+            'is_verified_purchase' => true,
+        ]);
+
+        // Review aggregate shows up on both /user/shop and /portal
+        $this->actingAs($portalUser)->get('/user/shop')
+            ->assertOk()
+            ->assertSee('Crystal Clear ANC!')
+            ->assertSee('5 (1)');
+
+        // 4. Admin updates delivery tracking (Shipped with BlueDart + AWB) & sees redesigned Dashboard / Admin UI
+        $this->actingAs($admin)->get('/dashboard')
+            ->assertOk()
+            ->assertSee('Ready to Pack')
+            ->assertSee('Shipped / In Transit');
+
+        $this->actingAs($admin)->get('/admin')
+            ->assertOk()
+            ->assertSee('Promo Coupons')
+            ->assertSee('Settings');
+
+        $this->actingAs($admin)->patch("/sales/{$sale->id}/tracking", [
+            'fulfillment_status' => 'shipped',
+            'courier_name' => 'BlueDart Express',
+            'tracking_number' => 'BD-99887766',
+            'estimated_delivery_date' => now()->addDays(2)->toDateString(),
+        ])->assertRedirect()->assertSessionHas('success');
+
+        $sale->refresh();
+        $this->assertSame('shipped', $sale->fulfillment_status);
+        $this->assertSame('BlueDart Express', $sale->courier_name);
+        $this->assertNotNull($sale->shipped_at);
+
+        // 5. Tracking timeline renders on /user/orders, /portal/lookup & /portal/history
+        $this->actingAs($portalUser)->get('/user/orders')
+            ->assertOk()
+            ->assertSee('BlueDart Express')
+            ->assertSee('BD-99887766')
+            ->assertSee('Order Placed')
+            ->assertSee('Delivered');
+
+        $this->get('/portal/lookup?invoice_number='.urlencode($invoice->invoice_number).'&email='.urlencode($portalUser->email))
+            ->assertOk()
+            ->assertSee('BlueDart Express')
+            ->assertSee('BD-99887766');
+
+        $this->get('/portal/history?email='.urlencode($portalUser->email))
+            ->assertOk()
+            ->assertSee('BD-99887766');
+    }
 }

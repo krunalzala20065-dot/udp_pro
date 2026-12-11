@@ -4,9 +4,12 @@
 @section('content')
 @php $sym = $businessProfile->currency_symbol ?? '₹'; @endphp
 
-<div class="bp-page-head">
+<div class="bp-admin-hero">
     <div>
-        <h1 class="bp-page-title">
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.08em;color:#C7D2FE;font-weight:700;">
+            {{ $businessProfile->business_name }} · {{ strtoupper($user->role) }} CONSOLE
+        </div>
+        <h1 style="margin:4px 0 6px;font-size:clamp(20px,2.6vw,26px);font-weight:800;line-height:1.2;">
             @if($user->isAdmin())
                 {{ __('Executive Operations & Control Dashboard') }}
             @elseif($user->isManager())
@@ -15,21 +18,55 @@
                 {{ __('Staff Workspace & Daily Execution Dashboard') }}
             @endif
         </h1>
-        <p class="bp-page-sub">{{ $businessProfile->business_name }} · Signed in as <strong>{{ strtoupper($user->role) }}</strong> · Real-time live database metrics</p>
+        <p style="margin:0;font-size:13px;color:#CBD5E1;">
+            Real-time storefront &amp; ERP telemetry · Today: <strong>{{ $fulfillmentCounts['today_orders'] ?? 0 }}</strong> orders · Open tickets: <strong>{{ $teamOpenTicketsCount ?? 0 }}</strong>
+        </p>
     </div>
-    <div style="display:flex;gap:10px;flex-wrap:wrap;">
-        <a href="{{ route('sales.create') }}" class="bp-btn bp-btn-primary">{{ __('+ Create Sale') }}</a>
-        <a href="{{ route('invoices.create') }}" class="bp-btn bp-btn-outline">{{ __('+ Create Invoice') }}</a>
-        <a href="{{ route('tasks.index') }}" class="bp-btn bp-btn-outline">{{ __('My Tasks') }} ({{ ($myTasks ?? collect())->count() }})</a>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <a href="{{ route('sales.create') }}" class="bp-btn bp-btn-sm" style="background:#ffffff;color:#312E81;font-weight:700;">{{ __('+ Create Sale') }}</a>
+        <a href="{{ route('invoices.create') }}" class="bp-btn bp-btn-sm bp-btn-outline" style="background:rgba(255,255,255,0.12);border-color:rgba(255,255,255,0.24);color:#fff;">{{ __('+ Create Invoice') }}</a>
+        <a href="{{ route('tasks.index') }}" class="bp-btn bp-btn-sm bp-btn-outline" style="background:rgba(255,255,255,0.12);border-color:rgba(255,255,255,0.24);color:#fff;">{{ __('My Tasks') }} ({{ ($myTasks ?? collect())->count() }})</a>
         @if($user->isAdmin())
-            <a href="{{ route('admin.index') }}" class="bp-btn bp-btn-soft">Admin Console</a>
-            <a href="{{ route('admin.settings') }}" class="bp-btn bp-btn-outline">⚙️ Settings &amp; Backups</a>
+            <a href="{{ route('admin.index') }}" class="bp-btn bp-btn-sm bp-btn-outline" style="background:rgba(255,255,255,0.12);border-color:rgba(255,255,255,0.24);color:#fff;">Admin Console</a>
+            <a href="{{ route('admin.settings') }}" class="bp-btn bp-btn-sm bp-btn-outline" style="background:rgba(255,255,255,0.12);border-color:rgba(255,255,255,0.24);color:#fff;">Settings &amp; Backups</a>
         @elseif($user->isManager())
-            <a href="{{ route('admin.tickets') }}" class="bp-btn bp-btn-soft">Support Queue ({{ $teamOpenTicketsCount ?? 0 }})</a>
+            <a href="{{ route('admin.tickets') }}" class="bp-btn bp-btn-sm bp-btn-outline" style="background:rgba(255,255,255,0.12);border-color:rgba(255,255,255,0.24);color:#fff;">Support Queue ({{ $teamOpenTicketsCount ?? 0 }})</a>
         @else
-            <a href="{{ route('ai.agents') }}" class="bp-btn bp-btn-soft">AI Agents Hub</a>
+            <a href="{{ route('ai.agents') }}" class="bp-btn bp-btn-sm bp-btn-outline" style="background:rgba(255,255,255,0.12);border-color:rgba(255,255,255,0.24);color:#fff;">AI Agents Hub</a>
         @endif
     </div>
+</div>
+
+<!-- Store Order Fulfillment Pipeline Strip -->
+<div class="bp-pipeline-strip">
+    <a href="{{ route('sales.index') }}" class="bp-pipeline-card">
+        <div>
+            <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--bp-text-muted);">Ready to Pack</div>
+            <div style="font-size:20px;font-weight:800;color:var(--bp-primary);">{{ $fulfillmentCounts['placed'] ?? 0 }}</div>
+        </div>
+        <span class="bp-badge bp-badge-indigo">Queue</span>
+    </a>
+    <a href="{{ route('sales.index') }}" class="bp-pipeline-card">
+        <div>
+            <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--bp-text-muted);">Shipped / In Transit</div>
+            <div style="font-size:20px;font-weight:800;color:var(--bp-sky);">{{ $fulfillmentCounts['shipped'] ?? 0 }}</div>
+        </div>
+        <span class="bp-badge bp-badge-sky">Live</span>
+    </a>
+    <a href="{{ route('sales.index') }}" class="bp-pipeline-card">
+        <div>
+            <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--bp-text-muted);">Delivered Orders</div>
+            <div style="font-size:20px;font-weight:800;color:var(--bp-emerald);">{{ $fulfillmentCounts['delivered'] ?? 0 }}</div>
+        </div>
+        <span class="bp-badge bp-badge-emerald">Done</span>
+    </a>
+    <a href="{{ route('admin.tickets') }}" class="bp-pipeline-card">
+        <div>
+            <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--bp-text-muted);">Open Support Desk</div>
+            <div style="font-size:20px;font-weight:800;color:var(--bp-amber);">{{ $teamOpenTicketsCount ?? 0 }}</div>
+        </div>
+        <span class="bp-badge bp-badge-amber">SLA</span>
+    </a>
 </div>
 
 @if(! $user->hasRole('admin', 'manager'))

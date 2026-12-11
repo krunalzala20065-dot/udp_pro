@@ -11,6 +11,7 @@ use App\Models\Customer;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use App\Models\Product;
+use App\Models\ProductReview;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\StockMovement;
@@ -46,6 +47,12 @@ class PortalController extends Controller
 
         if ($cat = $request->query('category')) {
             $query->where('category', $cat);
+        }
+
+        if (Schema::hasTable('product_reviews')) {
+            $query->with(['approvedReviews' => fn ($q) => $q->limit(8)])
+                ->withCount(['reviews as approved_reviews_count' => fn ($q) => $q->where('is_approved', true)])
+                ->withAvg(['reviews as approved_rating_avg' => fn ($q) => $q->where('is_approved', true)], 'rating');
         }
 
         $products = $query->orderBy('name')->get();
@@ -188,6 +195,8 @@ class PortalController extends Controller
                 'user_id' => auth()->id(),
                 'sale_date' => now()->toDateString(),
                 'status' => 'pending',
+                'fulfillment_status' => 'placed',
+                'estimated_delivery_date' => now()->addDays(4)->toDateString(),
                 'subtotal' => $subtotal,
                 'tax_rate' => $taxRate,
                 'tax_amount' => $taxAmount,

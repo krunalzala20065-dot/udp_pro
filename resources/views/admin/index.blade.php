@@ -4,20 +4,22 @@
 @section('content')
 <div class="bp-page-head">
     <div>
-        <h1 class="bp-page-title">Admin Management & Role Governance</h1>
-        <p class="bp-page-sub">Manage team accounts, RBAC permissions, coupons, announcements, support tickets & system health</p>
+        <h1 class="bp-page-title">Admin Management &amp; Role Governance</h1>
+        <p class="bp-page-sub">Manage team accounts, RBAC permissions, coupons, announcements, support tickets &amp; system health</p>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <a href="{{ route('admin.tickets') }}" class="bp-btn bp-btn-outline">Support ({{ $systemStats['open_tickets'] }})</a>
-        <a href="{{ route('admin.inquiries') }}" class="bp-btn bp-btn-outline">Inquiries ({{ $systemStats['pending_inquiries'] }})</a>
-        <a href="{{ route('admin.feedback') }}" class="bp-btn bp-btn-outline">Feedback ({{ $systemStats['unresolved_feedback'] }})</a>
-        <a href="{{ route('admin.deletions') }}" class="bp-btn bp-btn-outline">Deletions ({{ $systemStats['pending_deletions'] }})</a>
-        <a href="{{ route('admin.content') }}" class="bp-btn bp-btn-outline">Help &amp; CMS</a>
-        <a href="{{ route('admin.audit-logs') }}" class="bp-btn bp-btn-outline">Audit Logs</a>
-        <a href="{{ route('admin.settings') }}" class="bp-btn bp-btn-soft">Settings &amp; Backups</a>
-        <button type="button" data-modal-open="bpNewUserModal" class="bp-btn bp-btn-primary">+ Create User</button>
+        <a href="{{ route('admin.tickets') }}" class="bp-btn bp-btn-outline bp-btn-sm">Support ({{ $systemStats['open_tickets'] }})</a>
+        <a href="{{ route('admin.inquiries') }}" class="bp-btn bp-btn-outline bp-btn-sm">Inquiries ({{ $systemStats['pending_inquiries'] }})</a>
+        <a href="{{ route('admin.feedback') }}" class="bp-btn bp-btn-outline bp-btn-sm">Feedback ({{ $systemStats['unresolved_feedback'] }})</a>
+        <a href="{{ route('admin.deletions') }}" class="bp-btn bp-btn-outline bp-btn-sm">Deletions ({{ $systemStats['pending_deletions'] }})</a>
+        <a href="{{ route('admin.content') }}" class="bp-btn bp-btn-outline bp-btn-sm">Help &amp; CMS</a>
+        <a href="{{ route('admin.audit-logs') }}" class="bp-btn bp-btn-outline bp-btn-sm">Audit Logs</a>
+        <a href="{{ route('admin.settings') }}" class="bp-btn bp-btn-soft bp-btn-sm">Settings &amp; Backups</a>
+        <button type="button" data-modal-open="bpNewUserModal" class="bp-btn bp-btn-primary bp-btn-sm">+ Create User</button>
     </div>
 </div>
+
+@include('partials.admin-subnav')
 
 <div class="bp-grid bp-grid-4" style="margin-bottom:20px;">
     <div class="bp-kpi"><div><div class="bp-kpi-label">Users Overview</div><div class="bp-kpi-val">{{ $systemStats['users'] }}</div><div class="bp-kpi-sub">{{ $systemStats['active_users'] }} active · {{ $systemStats['inactive_users'] }} inactive · {{ $systemStats['new_registrations'] }} new (7d)</div></div></div>

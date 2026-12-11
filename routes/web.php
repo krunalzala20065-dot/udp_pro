@@ -97,6 +97,7 @@ Route::middleware(['auth', 'role:user'])->prefix('user')->name('user.')->group(f
     Route::get('/dashboard', [UserPanelController::class, 'dashboard'])->name('dashboard');
     Route::get('/shop', [UserPanelController::class, 'shop'])->name('shop');
     Route::post('/favorites/{product}', [UserPanelController::class, 'toggleFavorite'])->name('favorites.toggle');
+    Route::post('/products/{product}/reviews', [UserPanelController::class, 'storeProductReview'])->name('products.review');
     Route::get('/orders', [UserPanelController::class, 'orders'])->name('orders');
 
     // Support Tickets & Conversation Threads
@@ -187,6 +188,7 @@ Route::middleware(['auth', 'role:admin,manager,staff'])->group(function () {
     // Sales Management (Module 4)
     Route::resource('sales', SaleController::class)->only(['index', 'create', 'store', 'show']);
     Route::patch('/sales/{sale}/status', [SaleController::class, 'updateStatus'])->name('sales.update-status');
+    Route::patch('/sales/{sale}/tracking', [SaleController::class, 'updateTracking'])->name('sales.update-tracking');
     Route::post('/sales/{sale}/generate-invoice', [SaleController::class, 'generateInvoice'])->name('sales.generate-invoice');
 
     // Smart Billing & PDF Invoices (Module 5)

@@ -16,7 +16,9 @@ use App\Models\Invoice;
 use App\Models\LoginHistory;
 use App\Models\Payment;
 use App\Models\Product;
+use App\Models\ProductReview;
 use App\Models\Sale;
+use App\Models\SaleItem;
 use App\Models\SupportTicket;
 use App\Models\UserFavorite;
 use Illuminate\Http\RedirectResponse;
@@ -123,6 +125,12 @@ class UserPanelController extends Controller
             $query->whereIn('id', $favoriteIds ?: [0]);
         }
 
+        if (Schema::hasTable('product_reviews')) {
+            $query->with(['approvedReviews' => fn ($q) => $q->limit(8)])
+                ->withCount(['reviews as approved_reviews_count' => fn ($q) => $q->where('is_approved', true)])
+                ->withAvg(['reviews as approved_rating_avg' => fn ($q) => $q->where('is_approved', true)], 'rating');
+        }
+
         $products = $query->orderBy('name')->get();
         $categories = Product::where('status', 'active')->select('category')->distinct()->orderBy('category')->pluck('category');
 
@@ -150,6 +158,46 @@ class UserPanelController extends Controller
         return back()->with('success', $msg);
     }
 
+    public function storeProductReview(Request $request, Product $product): RedirectResponse
+    {
+        $data = $request->validate([
+            'rating' => ['required', 'integer', 'min:1', 'max:5'],
+            'title' => ['nullable', 'string', 'max:140'],
+            'comment' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $user = auth()->user();
+        $customer = Customer::where('email', $user->email)->first();
+
+        $verifiedPurchase = false;
+        if ($customer) {
+            $verifiedPurchase = SaleItem::where('product_id', $product->id)
+                ->whereHas('sale', fn ($q) => $q->where('customer_id', $customer->id)->where('status', '!=', 'cancelled'))
+                ->exists();
+        }
+
+        ProductReview::updateOrCreate(
+            [
+                'product_id' => $product->id,
+                'user_id' => $user->id,
+            ],
+            [
+                'business_id' => $product->business_id,
+                'customer_id' => $customer?->id,
+                'reviewer_name' => $user->name,
+                'rating' => (int) $data['rating'],
+                'title' => $data['title'] ?? null,
+                'comment' => $data['comment'] ?? null,
+                'is_verified_purchase' => $verifiedPurchase,
+                'is_approved' => true,
+            ]
+        );
+
+        ActivityLog::record('portal', 'product_reviewed', "{$user->email} rated {$product->name} ({$data['rating']}/5).");
+
+        return back()->with('success', "Thank you! Your {$data['rating']}-star review for {$product->name} has been published.");
+    }
+
     public function orders(): View
     {
         $user = auth()->user();
@@ -157,10 +205,14 @@ class UserPanelController extends Controller
         $customer = Customer::where('email', $user->email)->first();
 
         $invoices = $customer
-            ? Invoice::with(['sale', 'items'])->where('customer_id', $customer->id)->latest('issue_date')->latest('id')->paginate(10)
+            ? Invoice::with(['sale', 'items.product'])->where('customer_id', $customer->id)->latest('issue_date')->latest('id')->paginate(10)
             : collect();
 
-        return view('user_panel.orders', compact('user', 'profile', 'customer', 'invoices'));
+        $userReviewProductIds = Schema::hasTable('product_reviews')
+            ? ProductReview::where('user_id', $user->id)->pluck('rating', 'product_id')->all()
+            : [];
+
+        return view('user_panel.orders', compact('user', 'profile', 'customer', 'invoices', 'userReviewProductIds'));
     }
 
     public function profile(): View

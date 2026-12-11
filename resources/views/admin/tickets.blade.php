@@ -12,6 +12,8 @@
     @endif
 </div>
 
+@include('partials.admin-subnav')
+
 <div class="bp-grid bp-grid-4" style="margin-bottom:20px;">
     <div class="bp-kpi"><div><div class="bp-kpi-label">Open Tickets</div><div class="bp-kpi-val" style="color:var(--bp-primary);">{{ $stats['open'] }}</div></div></div>
     <div class="bp-kpi"><div><div class="bp-kpi-label">In Progress / Waiting</div><div class="bp-kpi-val" style="color:var(--bp-amber);">{{ $stats['in_progress'] }}</div></div></div>

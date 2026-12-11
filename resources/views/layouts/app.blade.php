@@ -259,8 +259,9 @@
                 <button type="button" id="bpThemeToggle" class="bp-btn bp-btn-sm bp-btn-outline">🌙 Dark</button>
                 <a href="{{ route('sales.create') }}" class="bp-btn bp-btn-sm bp-btn-primary bp-desktop-only">{{ __('+ New Sale') }}</a>
                 <a href="{{ route('ai.assistant') }}" class="bp-btn bp-btn-sm bp-btn-soft bp-desktop-only">{{ __('Ask AI') }}</a>
+                <a href="{{ route('portal.index') }}" target="_blank" class="bp-btn bp-btn-sm bp-btn-outline bp-desktop-only">Storefront ↗</a>
                 @if($user->isAdmin())
-                    <a href="{{ route('admin.settings') }}" class="bp-btn bp-btn-sm bp-btn-outline bp-desktop-only" title="{{ __('Settings & Backups') }}">⚙️ Settings</a>
+                    <a href="{{ route('admin.settings') }}" class="bp-btn bp-btn-sm bp-btn-outline bp-desktop-only" title="{{ __('Settings & Backups') }}">Settings</a>
                 @endif
 
                 <div class="bp-popover-wrap">
@@ -313,7 +314,7 @@
             @if(($workspaceAnnouncements ?? collect())->isNotEmpty())
                 <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;">
                     @foreach($workspaceAnnouncements as $ann)
-                        <div class="bp-alert {{ $ann->type === 'success' ? 'bp-alert-success' : ($ann->type === 'warning' ? 'bp-alert-error' : '') }}" style="{{ $ann->type === 'info' ? 'background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;' : '' }}">
+                        <div class="bp-alert {{ $ann->type === 'success' ? 'bp-alert-success' : ($ann->type === 'warning' ? 'bp-alert-error' : '') }}" style="{{ $ann->type === 'info' ? 'background:var(--bp-primary-soft);color:var(--bp-text);border:1px solid var(--bp-border);' : '' }}">
                             <span><strong>{{ $ann->title }}:</strong> {{ $ann->message }}</span>
                             <button type="button" onclick="this.parentElement.remove()" style="background:none;border:none;cursor:pointer;font-weight:700;color:inherit;">×</button>
                         </div>
