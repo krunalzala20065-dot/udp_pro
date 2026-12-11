@@ -182,7 +182,7 @@
                             @endif
                             <div class="bp-item-pills">
                                 <span class="bp-pill-overlay">{{ $p->category ?: 'Item' }}</span>
-                                <span class="bp-pill-dark">{{ $p->stock_quantity }} {{ $p->unit }}</span>
+                                <span class="bp-pill-dark">{{ $p->stock_quantity <= ($p->low_stock_threshold ?? 5) ? "Only {$p->stock_quantity} left" : 'In Stock' }}</span>
                             </div>
                         </div>
 

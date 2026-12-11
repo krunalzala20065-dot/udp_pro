@@ -73,7 +73,7 @@
                     @endif
                     <div class="bp-item-pills">
                         <span class="bp-pill-overlay">{{ $p->category ?: 'Catalog' }}</span>
-                        <span class="bp-pill-dark">{{ $p->stock_quantity }} {{ $p->unit }}</span>
+                        <span class="bp-pill-dark">{{ $p->stock_quantity <= ($p->low_stock_threshold ?? 5) ? "Only {$p->stock_quantity} left" : 'In Stock' }}</span>
                     </div>
                     <button type="submit" form="bpFavForm-{{ $p->id }}" style="position:absolute;bottom:8px;right:8px;width:30px;height:30px;border-radius:999px;background:rgba(15,23,42,0.82);color:#fff;border:1px solid rgba(255,255,255,0.22);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px;" title="{{ $isFav ? 'Remove from Saved' : 'Save Favorite' }}">{{ $isFav ? '❤️' : '🤍' }}</button>
                 </div>

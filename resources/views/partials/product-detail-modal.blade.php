@@ -164,7 +164,7 @@ document.addEventListener('DOMContentLoaded', () => {
         warrantyBadge.textContent = p.warranty_months > 0 ? `🛡️ ${p.warranty_months}M Warranty` : '';
 
         document.getElementById('bpPmTaxBadge').textContent = `GST ${p.gst_rate}% · HSN ${p.hsn_sac}`;
-        document.getElementById('bpPmStockBadge').textContent = p.stock > 0 ? `In Stock (${p.stock} ${p.unit})` : 'Out of Stock';
+        document.getElementById('bpPmStockBadge').textContent = p.stock > 0 ? (p.stock <= 10 ? `Only ${p.stock} left in stock` : 'In Stock · Ready to Ship') : 'Out of Stock';
 
         const ratingPill = document.getElementById('bpPmRatingPill');
         ratingPill.textContent = p.reviews_count > 0 ? `★ ${p.avg_rating} (${p.reviews_count})` : '★ New Release';
