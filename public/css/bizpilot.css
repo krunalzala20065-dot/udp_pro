@@ -1448,7 +1448,7 @@ a:hover {
     .bp-filter-bar { padding: 12px 14px; gap: 8px; }
     .bp-filter-bar > * { max-width: 100% !important; flex: 1 1 140px; }
     .bp-btn { padding: 9px 12px; font-size: 13px; white-space: normal; text-align: center; }
-    .bp-btn-sm { padding: 6px 10px; font-size: 12px; }
+    .bp-btn-sm { padding: 6px 10px; font-size: 12px; white-space: nowrap; flex-shrink: 0; }
     .bp-kpi { padding: 14px; }
     .bp-kpi-val { font-size: 20px; }
     .bp-kpi-icon { width: 34px; height: 34px; font-size: 15px; }
