@@ -861,6 +861,15 @@ body.bp-admin-body .bp-badge-sky {
     background: #F4F4F5;
     color: #3F3F46;
 }
+body.bp-admin-body .bp-live-canvas {
+    opacity: 0.85;
+}
+body.bp-admin-body .bp-live-grid {
+    background-image: radial-gradient(rgba(24, 24, 27, 0.055) 1px, transparent 1px);
+}
+[data-theme="dark"] body.bp-admin-body .bp-live-grid {
+    background-image: radial-gradient(rgba(245, 158, 11, 0.08) 1px, transparent 1px);
+}
 [data-theme="dark"] body.bp-admin-body {
     --bp-bg: #09090B;
     --bp-surface: #121215;

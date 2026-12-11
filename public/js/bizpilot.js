@@ -474,19 +474,40 @@ document.addEventListener('DOMContentLoaded', () => {
             t += 0.012;
             ctx.clearRect(0, 0, w, h);
             const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+            const isAdmin = document.body.classList.contains('bp-admin-body');
 
-            // Subtle Architectural Indigo/Slate Micro-Constellation
-            if (mx > 0 && my > 0) {
-                const rg = ctx.createRadialGradient(mx, my, 2, mx, my, 60);
-                rg.addColorStop(0, dark ? 'rgba(99, 102, 241, 0.12)' : 'rgba(79, 70, 229, 0.08)');
-                rg.addColorStop(1, 'transparent');
-                ctx.fillStyle = rg;
-                ctx.fillRect(mx - 60, my - 60, 120, 120);
+            // Subtle ambient horizon waves in Admin Carbon/Gold or Portal Indigo
+            if (isAdmin) {
+                drawWave(24, 0.0022, 0.75, 0.84,
+                    dark ? 'rgba(217, 119, 6, 0.10)' : 'rgba(180, 83, 9, 0.07)',
+                    'transparent');
+                drawWave(18, 0.0030, -0.55, 0.90,
+                    dark ? 'rgba(161, 161, 170, 0.06)' : 'rgba(24, 24, 27, 0.04)',
+                    'transparent');
             }
 
-            const dotColor = dark ? 'rgba(148, 163, 184, 0.32)' : 'rgba(79, 70, 229, 0.22)';
-            const lineBase = dark ? '148, 163, 184' : '79, 70, 229';
-            const alphaScale = dark ? 0.14 : 0.10;
+            // Subtle Cursor Halo
+            if (mx > 0 && my > 0) {
+                const rg = ctx.createRadialGradient(mx, my, 2, mx, my, 56);
+                if (isAdmin) {
+                    rg.addColorStop(0, dark ? 'rgba(217, 119, 6, 0.16)' : 'rgba(180, 83, 9, 0.11)');
+                } else {
+                    rg.addColorStop(0, dark ? 'rgba(99, 102, 241, 0.12)' : 'rgba(79, 70, 229, 0.08)');
+                }
+                rg.addColorStop(1, 'transparent');
+                ctx.fillStyle = rg;
+                ctx.fillRect(mx - 56, my - 56, 112, 112);
+            }
+
+            const dotColor = isAdmin
+                ? (dark ? 'rgba(245, 158, 11, 0.36)' : 'rgba(180, 83, 9, 0.28)')
+                : (dark ? 'rgba(148, 163, 184, 0.32)' : 'rgba(79, 70, 229, 0.22)');
+            const lineBase = isAdmin
+                ? (dark ? '245, 158, 11' : '180, 83, 9')
+                : (dark ? '148, 163, 184' : '79, 70, 229');
+            const alphaScale = isAdmin
+                ? (dark ? 0.19 : 0.14)
+                : (dark ? 0.14 : 0.10);
 
             for (let i = 0; i < pts.length; i++) {
                 const p = pts[i];

@@ -239,6 +239,10 @@
 
     <!-- Main Workspace -->
     <div class="bp-main">
+        <div class="bp-live-bg" aria-hidden="true">
+            <canvas class="bp-live-canvas"></canvas>
+            <div class="bp-live-grid"></div>
+        </div>
         <header class="bp-topbar">
             <div class="bp-topbar-left">
                 <button type="button" class="bp-mobile-toggle" id="bpMobileToggle" aria-label="Toggle Menu">☰</button>
